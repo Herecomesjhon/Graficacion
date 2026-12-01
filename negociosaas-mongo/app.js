@@ -73,10 +73,13 @@ async function main() {
     res.status(500).render('error', { titulo: 'Error', mensaje: PROD ? 'Error interno del servidor.' : err.message });
   });
 
-  app.listen(PORT, () => console.log(`NEGOCIOSAAS escuchando en http://localhost:${PORT} (base ${DB_NAME})`));
+  app.listen(PORT, '0.0.0.0', () => console.log(`NEGOCIOSAAS escuchando en http://localhost:${PORT} (base ${DB_NAME})`));
 }
 
 main().catch((e) => {
   console.error('No se pudo iniciar:', e.message);
+  if (/SSL|TLS|ServerSelection/i.test(e.name + e.message)) {
+    console.error('Revisa en Atlas: Network Access con 0.0.0.0/0 y usuario/contraseña de MONGODB_URI.');
+  }
   process.exit(1);
 });

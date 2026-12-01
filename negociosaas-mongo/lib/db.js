@@ -1,7 +1,19 @@
 const { MongoClient } = require('mongodb');
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/negociosaas';
-const DB_NAME = process.env.MONGODB_DB || 'negociosaas';
+// Tolera valores pegados con comillas, espacios o con el prefijo "MONGODB_URI=".
+const limpiar = (v) => (v || '').trim().replace(/^MONGODB_URI\s*=\s*/, '').replace(/^["']|["']$/g, '').trim();
+
+const MONGODB_URI = limpiar(process.env.MONGODB_URI) || 'mongodb://127.0.0.1:27017/negociosaas';
+const DB_NAME = limpiar(process.env.MONGODB_DB) || 'negociosaas';
+
+if (!/^mongodb(\+srv)?:\/\//.test(MONGODB_URI)) {
+  console.error('MONGODB_URI inválida: debe empezar con mongodb+srv:// o mongodb://');
+  process.exit(1);
+}
+if (process.env.NODE_ENV === 'production' && !process.env.MONGODB_URI) {
+  console.error('Falta la variable MONGODB_URI (cadena de conexión de MongoDB Atlas).');
+  process.exit(1);
+}
 
 const client = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 15000 });
 let db;

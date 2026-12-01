@@ -95,6 +95,10 @@ Alternativa manual (sin Blueprint): **New → Web Service**, Root Directory `neg
 
 > El plan gratis se duerme tras 15 min sin visitas; el primer acceso tarda ~1 minuto. Ábrelo antes de presentar.
 
+### Errores comunes en Render
+- **`bad auth : authentication failed`**: usuario o contraseña de `MONGODB_URI` incorrectos. Copia la cadena de Atlas y reemplaza `<db_password>` (incluidos los signos `< >`) por la contraseña real del usuario de **Database Access**, no la de tu cuenta de Atlas. Si la contraseña tiene `@ : / ? # %`, codifícala (p. ej. `@` → `%40`) o cámbiala en Atlas por una solo alfanumérica. Guarda en **Environment** y luego **Manual Deploy → Deploy latest commit**.
+- **`SSL ... alert internal error` / `ServerSelection`**: falta `0.0.0.0/0` en Atlas → Network Access.
+
 ## Restaurar un respaldo
 
 Descomprime el `.zip` y por cada colección:

@@ -1,6 +1,5 @@
 const express = require('express');
 const { EJSON } = require('mongodb').BSON;
-const { ZipArchive } = require('archiver');
 const { getDb, DB_NAME } = require('../lib/db');
 const { requirePermiso } = require('../lib/auth');
 
@@ -24,6 +23,8 @@ router.post('/backup', requirePermiso('backup:crear'), async (req, res, next) =>
       .filter((n) => !EXCLUIR.has(n) && !n.startsWith('system.'))
       .sort();
 
+    // archiver es solo ESM: import() funciona en cualquier Node >= 18, require() no.
+    const { ZipArchive } = await import('archiver');
     const zip = new ZipArchive({ zlib: { level: 9 } });
     let bytes = 0;
     zip.on('data', (chunk) => (bytes += chunk.length));
