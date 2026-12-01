@@ -1,0 +1,50 @@
+<%- include('partials/header', { titulo: 'Inicio' }) %>
+<h1 class="h3 mb-1">Hola, <%= usuario.nombre %></h1>
+<p class="text-muted">Rol: <strong><%= usuario.rolNombre %></strong> · Permisos: <%= [...usuario.permisos].join(', ') %></p>
+
+<div class="row g-3 mb-4">
+  <% const tarjetas = [['productos','Productos','bi-box-seam','/c/productos','catalogos:ver'],['clientes','Clientes','bi-people','/c/clientes','catalogos:ver'],['ventas','Ventas','bi-receipt','/ventas','ventas:ver'],['empleados','Empleados','bi-person-badge','/empleados','rh:ver'],['proveedores','Proveedores','bi-truck','/c/proveedores','catalogos:ver'],['usuarios','Usuarios','bi-person-lock','/admin/usuarios','usuarios:gestionar']]; %>
+  <% for (const [k, label, icon, href, permiso] of tarjetas) { if (!puede(permiso)) continue; %>
+  <div class="col-6 col-md-4 col-lg-2">
+    <a href="<%= href %>" class="text-decoration-none text-reset">
+      <div class="card stat shadow-sm h-100"><div class="card-body">
+        <div class="text-muted small"><i class="bi <%= icon %>"></i> <%= label %></div>
+        <div class="num"><%= conteos[k] %></div>
+      </div></div>
+    </a>
+  </div>
+  <% } %>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h2 class="h6">Ventas acumuladas</h2>
+      <div class="num fs-3 fw-semibold"><%= f.dinero(totalVentas) %></div>
+      <div class="text-muted small mt-2"><i class="bi bi-broadcast"></i> Sesiones activas ahora: <strong><%= sesionesActivas %></strong></div>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h2 class="h6">Productos en stock mínimo</h2>
+      <% if (!bajoStock.length) { %><p class="text-muted small mb-0">Ninguno.</p><% } %>
+      <ul class="small mb-0"><% for (const p of bajoStock) { %><li><%= p.nombre %>: <%= p.inventario.stock_actual %> / mín <%= p.inventario.stock_minimo %></li><% } %></ul>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h2 class="h6">Última migración PostgreSQL → MongoDB</h2>
+      <% if (migracion) { %>
+        <p class="small mb-1"><%= f.fechaHora(migracion.fecha) %> · <%= migracion.tablas.length %> tablas ·
+          <% if (migracion.ok) { %><span class="badge bg-success">verificada</span><% } else { %><span class="badge bg-danger">con diferencias</span><% } %></p>
+        <details class="small"><summary>Ver detalle por tabla</summary>
+          <div class="table-responsive"><table class="table table-sm mt-2 mb-0">
+            <thead><tr><th>Tabla PG</th><th>Filas</th><th>Destino Mongo</th><th>Docs</th></tr></thead>
+            <tbody><% for (const t of migracion.tablas) { %><tr class="<%= t.ok ? '' : 'table-danger' %>"><td><%= t.tabla %></td><td><%= t.filas_pg %></td><td><%= t.destino %></td><td><%= t.docs_mongo %></td></tr><% } %></tbody>
+          </table></div>
+        </details>
+      <% } else { %><p class="text-muted small mb-0">Aún no se ejecuta <code>npm run migrar</code>.</p><% } %>
+    </div></div>
+  </div>
+</div>
+<%- include('partials/footer') %>

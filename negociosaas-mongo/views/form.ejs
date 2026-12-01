@@ -1,0 +1,37 @@
+<%- include('partials/header', { titulo: entidad.titulo }) %>
+<h1 class="h3 mb-3"><%= doc._id ? 'Editar' : 'Nuevo' %> · <%= entidad.titulo %></h1>
+<% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+<div class="card shadow-sm"><div class="card-body">
+<form method="post">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="row g-3">
+  <% for (const c of entidad.campos) { const v = doc[c.name]; %>
+    <div class="col-md-6">
+      <% if (c.tipo === 'bool') { %>
+        <div class="form-check mt-4">
+          <input class="form-check-input" type="checkbox" id="<%= c.name %>" name="<%= c.name %>" <%= (v === true || v === 'on') ? 'checked' : '' %>>
+          <label class="form-check-label" for="<%= c.name %>"><%= c.label %></label>
+        </div>
+      <% } else if (c.tipo === 'ref') { %>
+        <label class="form-label" for="<%= c.name %>"><%= c.label %></label>
+        <select class="form-select" id="<%= c.name %>" name="<%= c.name %>">
+          <option value="">— ninguno —</option>
+          <% for (const o of opciones[c.name]) { %><option value="<%= o._id %>" <%= String(o._id) === String(v) ? 'selected' : '' %>><%= o.nombre %></option><% } %>
+        </select>
+      <% } else { %>
+        <label class="form-label" for="<%= c.name %>"><%= c.label %><%= c.requerido ? ' *' : '' %></label>
+        <input class="form-control" id="<%= c.name %>" name="<%= c.name %>"
+          type="<%= c.tipo === 'number' ? 'number' : c.tipo === 'date' ? 'date' : c.tipo === 'email' ? 'email' : 'text' %>"
+          <%= c.tipo === 'number' ? 'step=any' : '' %> <%= c.requerido ? 'required' : '' %>
+          value="<%= c.tipo === 'date' ? (v instanceof Date ? f.isoFecha(v) : (v || '')) : (v ?? '') %>">
+      <% } %>
+    </div>
+  <% } %>
+  </div>
+  <div class="mt-4 d-flex gap-2">
+    <button class="btn btn-success">Guardar</button>
+    <a class="btn btn-outline-secondary" href="/c/<%= entidad.clave %>">Cancelar</a>
+  </div>
+</form>
+</div></div>
+<%- include('partials/footer') %>

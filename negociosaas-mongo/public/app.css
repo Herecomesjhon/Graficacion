@@ -1,0 +1,8 @@
+body { background: #f4f6f9; }
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1f2937, #0f766e); }
+.login-card { width: 100%; max-width: 400px; }
+.stat { border: 0; border-radius: .75rem; }
+.stat .num { font-size: 1.75rem; font-weight: 600; }
+.table td, .table th { vertical-align: middle; }
+.perm-table td { text-align: center; }
+.perm-table td:first-child { text-align: left; }

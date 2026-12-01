@@ -1,0 +1,28 @@
+{
+  "name": "negociosaas-mongo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NEGOCIOSAAS migrado de PostgreSQL a MongoDB: control de acceso, sesiones y respaldo",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "migrar": "node scripts/migrar.js",
+    "seed": "node scripts/seed.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "archiver": "^8.0.0",
+    "bcryptjs": "^3.0.3",
+    "connect-mongo": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "mongodb": "^7.9.1",
+    "pg": "^8.23.1"
+  }
+}

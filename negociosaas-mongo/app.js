@@ -1,0 +1,82 @@
+require('dotenv').config({ quiet: true });
+const path = require('path');
+const crypto = require('crypto');
+const express = require('express');
+const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
+const { connect, client, DB_NAME } = require('./lib/db');
+const { cargarUsuario } = require('./lib/auth');
+const { tocar } = require('./lib/sesiones');
+const formato = require('./lib/formato');
+
+const PORT = process.env.PORT || 3000;
+const PROD = process.env.NODE_ENV === 'production';
+const SESSION_MINUTOS = Number(process.env.SESSION_MINUTOS || 30);
+const SESSION_SECRET = process.env.SESSION_SECRET || (PROD ? null : 'dev-secret-cambiar');
+
+async function main() {
+  if (!SESSION_SECRET) throw new Error('Falta la variable SESSION_SECRET');
+  await connect();
+
+  const app = express();
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, 'views'));
+  app.set('trust proxy', 1);
+  app.locals.f = formato;
+
+  app.use(express.urlencoded({ extended: false }));
+  app.use('/public', express.static(path.join(__dirname, 'public')));
+  app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+  app.use(
+    session({
+      name: 'negociosaas.sid',
+      secret: SESSION_SECRET,
+      resave: false,
+      saveUninitialized: false,
+      rolling: true,
+      store: MongoStore.create({ client, dbName: DB_NAME, collectionName: 'sessions', ttl: SESSION_MINUTOS * 60 }),
+      cookie: { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: SESSION_MINUTOS * 60 * 1000 },
+    })
+  );
+
+  // Token anti-CSRF por sesión para todos los formularios POST.
+  app.use((req, res, next) => {
+    res.locals.usuario = null;
+    res.locals.puede = () => false;
+    if (!req.session.csrf) req.session.csrf = crypto.randomBytes(24).toString('hex');
+    res.locals.csrf = req.session.csrf;
+    res.locals.msg = req.query.msg || null;
+    res.locals.ruta = req.path;
+    if (req.method === 'POST' && req.body._csrf !== req.session.csrf) {
+      return res.status(403).render('error', { titulo: 'Solicitud inválida', mensaje: 'Token CSRF inválido. Recarga la página.' });
+    }
+    next();
+  });
+
+  app.use((req, res, next) => cargarUsuario(req, res, next).catch(next));
+  app.use((req, res, next) => {
+    if (req.usuario) tocar(req.session.sesionId).catch(() => {});
+    next();
+  });
+
+  app.use(require('./routes/auth'));
+  app.use(require('./routes/principal'));
+  app.use(require('./routes/catalogos'));
+  app.use(require('./routes/ventas'));
+  app.use(require('./routes/admin'));
+  app.use(require('./routes/backup'));
+
+  app.use((req, res) => res.status(404).render('error', { titulo: 'No encontrado', mensaje: 'La página no existe.' }));
+  app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(500).render('error', { titulo: 'Error', mensaje: PROD ? 'Error interno del servidor.' : err.message });
+  });
+
+  app.listen(PORT, () => console.log(`NEGOCIOSAAS escuchando en http://localhost:${PORT} (base ${DB_NAME})`));
+}
+
+main().catch((e) => {
+  console.error('No se pudo iniciar:', e.message);
+  process.exit(1);
+});

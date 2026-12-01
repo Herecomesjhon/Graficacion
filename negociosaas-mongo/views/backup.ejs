@@ -1,0 +1,27 @@
+<%- include('partials/header', { titulo: 'Respaldo' }) %>
+<h1 class="h3 mb-3">Respaldo de la base de datos</h1>
+<div class="card shadow-sm mb-4"><div class="card-body d-flex flex-wrap align-items-center gap-3">
+  <form method="post" action="/backup" id="form-backup">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-primary btn-lg" id="btn-backup"><i class="bi bi-cloud-download"></i> Generar respaldo</button>
+  </form>
+  <div class="small text-muted">Exporta todas las colecciones de MongoDB a un <code>.zip</code> (un archivo JSON por colección en formato Extended JSON + <code>manifiesto.json</code>).<br>
+    Se restaura con <code>mongoimport --jsonArray</code>. Las sesiones vivas no se incluyen.</div>
+</div></div>
+<h2 class="h5">Historial de respaldos</h2>
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-sm mb-0" id="tabla-backups">
+  <thead class="table-light"><tr><th>Fecha</th><th>Archivo</th><th>Usuario</th><th>Colecciones</th><th>Documentos</th><th>Tamaño</th></tr></thead>
+  <tbody>
+  <% if (!backups.length) { %><tr><td colspan="6" class="text-muted">Aún no hay respaldos.</td></tr><% } %>
+  <% for (const b of backups) { %>
+    <tr><td class="small"><%= f.fechaHora(b.fecha) %></td><td class="small"><code><%= b.archivo %></code></td><td><%= b.usuario %></td><td><%= b.colecciones %></td><td><%= b.documentos %></td><td><%= f.bytes(b.bytes) %></td></tr>
+  <% } %>
+  </tbody>
+</table>
+</div></div>
+<script>
+  // La descarga no recarga la página; refresca el historial poco después.
+  document.getElementById('form-backup').addEventListener('submit', () => setTimeout(() => location.reload(), 2500));
+</script>
+<%- include('partials/footer') %>

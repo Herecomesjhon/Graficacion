@@ -1,0 +1,22 @@
+<%- include('partials/header', { titulo: 'Empleados' }) %>
+<h1 class="h3 mb-1">Empleados</h1>
+<p class="text-muted small">Las tablas <code>asistencia</code> y <code>evaluacion</code> quedaron incrustadas en cada empleado.</p>
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-sm mb-0">
+  <thead class="table-light"><tr><th>_id</th><th>Nombre</th><th>RFC</th><th>Correo</th><th>Salario</th><th>Contratación</th><th>Asistencias</th><th>Evaluaciones</th></tr></thead>
+  <tbody>
+  <% for (const e of empleados) { %>
+    <tr>
+      <td><%= e._id %></td>
+      <td><%= e.nombre %> <%= e.apellido %><% if (e.fecha_baja) { %> <span class="badge bg-secondary">baja</span><% } %></td>
+      <td><%= e.rfc %></td><td><%= e.correo %></td>
+      <td><%= f.dinero(e.salario) %></td>
+      <td><%= f.fecha(e.fecha_contratacion) %></td>
+      <td class="small"><% for (const a of e.asistencias) { %><div><%= f.fecha(a.fecha) %>: <%= a.estado %><%= a.horas_extra ? ' (+' + a.horas_extra + ' h)' : '' %></div><% } %></td>
+      <td class="small"><% for (const ev of e.evaluaciones) { %><div><%= f.fecha(ev.fecha) %>: desempeño <%= ev.desempeno_x10 %>, prod. <%= ev.productividad %></div><% } %></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+</div></div>
+<%- include('partials/footer') %>

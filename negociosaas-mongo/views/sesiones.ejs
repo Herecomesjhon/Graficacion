@@ -1,0 +1,47 @@
+<%- include('partials/header', { titulo: 'Sesiones' }) %>
+<h1 class="h3 mb-3">Control de sesiones</h1>
+
+<h2 class="h5">Activas <span class="badge bg-success"><%= activas.length %></span></h2>
+<div class="card shadow-sm mb-4"><div class="table-responsive">
+<table class="table table-sm mb-0" id="tabla-activas">
+  <thead class="table-light"><tr><th>#</th><th>Usuario</th><th>Inicio</th><th>Última actividad</th><th>IP</th><th>Navegador</th><th></th></tr></thead>
+  <tbody>
+  <% for (const s of activas) { %>
+    <tr>
+      <td><%= s._id %></td><td><%= s.correo %><% if (s._id === actual) { %> <span class="badge bg-info">tú</span><% } %></td>
+      <td class="small"><%= f.fechaHora(s.fecha_inicio) %></td><td class="small"><%= f.fechaHora(s.ultima_actividad) %></td>
+      <td class="small"><%= s.ip %></td><td class="small text-truncate" style="max-width:220px"><%= s.user_agent %></td>
+      <td><% if (puede('sesiones:cerrar') && s._id !== actual) { %>
+        <form method="post" action="/admin/sesiones/<%= s._id %>/cerrar"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline-danger btn-sm">Forzar cierre</button></form>
+      <% } %></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+</div></div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <h2 class="h5">Historial</h2>
+    <div class="card shadow-sm"><div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead class="table-light"><tr><th>#</th><th>Usuario</th><th>Inicio</th><th>Fin</th><th>Motivo</th><th>IP</th></tr></thead>
+      <tbody>
+      <% for (const s of historial) { %>
+        <tr><td><%= s._id %></td><td><%= s.correo %></td><td class="small"><%= f.fechaHora(s.fecha_inicio) %></td>
+          <td class="small"><%= s.fecha_fin ? f.fechaHora(s.fecha_fin) : '—' %></td><td><span class="badge bg-light text-dark border"><%= s.motivo_fin %></span></td><td class="small"><%= s.ip || '—' %></td></tr>
+      <% } %>
+      </tbody>
+    </table>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <h2 class="h5">Intentos de acceso</h2>
+    <div class="card shadow-sm"><ul class="list-group list-group-flush small">
+      <% for (const i of intentos) { %>
+        <li class="list-group-item d-flex justify-content-between"><span><i class="bi <%= i.exito ? 'bi-check-circle text-success' : 'bi-x-circle text-danger' %>"></i> <%= i.correo %></span><span class="text-muted"><%= f.fechaHora(i.fecha) %></span></li>
+      <% } %>
+    </ul></div>
+  </div>
+</div>
+<%- include('partials/footer') %>

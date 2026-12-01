@@ -1,0 +1,39 @@
+<%- include('partials/header', { titulo: entidad.titulo }) %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0"><%= entidad.titulo %> <span class="badge bg-light text-dark border"><%= docs.length %></span></h1>
+  <div class="d-flex gap-2">
+    <form class="d-flex" method="get"><input class="form-control form-control-sm" name="q" placeholder="Buscar por nombre" value="<%= q %>"></form>
+    <% if (puede('catalogos:editar')) { %><a class="btn btn-success btn-sm" href="/c/<%= entidad.clave %>/nuevo"><i class="bi bi-plus-lg"></i> Nuevo</a><% } %>
+  </div>
+</div>
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-hover table-sm mb-0">
+  <thead class="table-light"><tr>
+    <th>_id</th>
+    <% for (const c of entidad.campos) { %><th><%= c.label %></th><% } %>
+    <% for (const c of (entidad.columnasExtra || [])) { %><th><%= c.label %></th><% } %>
+    <% if (puede('catalogos:editar')) { %><th></th><% } %>
+  </tr></thead>
+  <tbody>
+  <% for (const d of docs) { %>
+    <tr>
+      <td class="text-muted"><%= d._id %></td>
+      <% for (const c of entidad.campos) { %>
+        <td><%= c.tipo === 'ref' ? (d[c.copia] ?? '—') : (c.tipo === 'number' && /costo|pvp|total/.test(c.name) ? f.dinero(d[c.name]) : f.valor(d[c.name])) %></td>
+      <% } %>
+      <% for (const c of (entidad.columnasExtra || [])) { %><td class="small"><%= c.valor(d) %></td><% } %>
+      <% if (puede('catalogos:editar')) { %>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-outline-primary btn-sm" href="/c/<%= entidad.clave %>/<%= d._id %>/editar"><i class="bi bi-pencil"></i></a>
+        <form method="post" action="/c/<%= entidad.clave %>/<%= d._id %>/eliminar" class="d-inline" onsubmit="return confirm('¿Eliminar registro <%= d._id %>?')">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+        </form>
+      </td>
+      <% } %>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+</div></div>
+<%- include('partials/footer') %>

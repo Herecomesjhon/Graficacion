@@ -1,0 +1,26 @@
+<%- include('partials/header', { titulo: 'Ventas' }) %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Ventas <span class="badge bg-light text-dark border"><%= ventas.length %></span></h1>
+  <% if (puede('ventas:crear')) { %><a class="btn btn-success btn-sm" href="/ventas/nueva"><i class="bi bi-plus-lg"></i> Nueva venta</a><% } %>
+</div>
+<p class="text-muted small">Cada venta es un documento con su detalle incrustado (<code>items[]</code>), antes la tabla <code>detalle_venta</code>.</p>
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-sm mb-0">
+  <thead class="table-light"><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Empleado</th><th>Pago</th><th>Productos</th><th class="text-end">Total</th></tr></thead>
+  <tbody>
+  <% for (const v of ventas) { %>
+    <tr>
+      <td><%= v._id %></td>
+      <td class="text-nowrap"><%= f.fechaHora(v.fecha) %></td>
+      <td><%= v.cliente ? v.cliente.nombre : '—' %></td>
+      <td><%= v.empleado ? v.empleado.nombre : '—' %></td>
+      <td><%= v.tipo_pago %></td>
+      <td class="small"><% if (!v.items.length) { %><span class="text-muted">sin detalle</span><% } %>
+        <% for (const it of v.items) { %><div><%= it.cantidad ? it.cantidad + ' × ' : '' %><%= it.producto %> <span class="text-muted">(<%= f.dinero(it.subtotal) %>)</span></div><% } %></td>
+      <td class="text-end fw-semibold"><%= f.dinero(v.total) %></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+</div></div>
+<%- include('partials/footer') %>
