@@ -57,10 +57,11 @@ Pasos detallados por persona: ver `ProyectoFinal-Pasos-Pareja.md`.
 
 | # | Categoría guía | Servicio | Rol | Demo de interoperabilidad |
 |---|---|---|---|---|
-| 1 | WEB | **Nginx + WordPress** | En Ubuntu Server | Abrir el sitio desde Windows Server y desde la PC del compañero |
-| 2 | Archivos | **SFTP** (OpenSSH) | En Ubuntu Server | Subir/bajar archivos con WinSCP desde Windows (sustituye NFS) |
-| 3 | Bases de datos | **PostgreSQL** | En Ubuntu Server | Conectar con DBeaver/pgAdmin desde Windows (usuario/contraseña) |
-| 4 | Escritorio remoto | **XRDP** | En Ubuntu Server | Controlar Ubuntu desde Windows con Escritorio remoto (RDP) |
+| 1 | WEB | **Nginx + WordPress** | En Ubuntu Server (Dany) | Abrir el sitio desde Windows Server |
+| 2 | Archivos | **SFTP** (OpenSSH) | En Ubuntu Server | Subir/bajar archivos con WinSCP (sustituye NFS) |
+| 3 | Bases de datos | **PostgreSQL** | En Ubuntu Server | Conectar con DBeaver/pgAdmin desde Windows |
+| 4 | Escritorio remoto | **XRDP** | En Ubuntu Server | Controlar Ubuntu desde Windows (RDP) |
+| 5 | Comunicación | **Rocket.Chat** | En Ubuntu Server | Chat entre Cristian y Dany en el puerto 3000 |
 
 **Autenticación básica (cumple el objetivo de seguridad):**
 - WordPress: usuario admin

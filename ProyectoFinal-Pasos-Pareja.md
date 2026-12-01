@@ -9,12 +9,17 @@
 
 Juntos = **2 VMs** (cumple la guía: 1 Windows + 1 Linux).
 
-### Los 4 servicios (van en la Ubuntu Server de Dany)
-1. **Nginx + WordPress** (web)  
-2. **SFTP** (archivos; no NFS)  
-3. **PostgreSQL** (base de datos)  
-4. **XRDP** (escritorio remoto)
+### Los 5 servicios (van en la Ubuntu Server de Dany)
 
+| # | Servicio | Categoría guía |
+|---|---|---|
+| 1 | **Nginx + WordPress** | WEB |
+| 2 | **SFTP** | Archivos (no NFS) |
+| 3 | **PostgreSQL** | Bases de datos |
+| 4 | **XRDP** | Escritorio remoto |
+| 5 | **Rocket.Chat** | Comunicación |
+
+La guía pide **al menos 4**; con Rocket.Chat cubren también Comunicación.  
 Tú demuestras interoperabilidad desde **Windows Server** (y opcional desde tu CachyOS).
 
 ### IPs de referencia (la última vez que probaron)
@@ -325,12 +330,85 @@ sudo systemctl restart xrdp
 
 ---
 
+## Servicio 5 — Rocket.Chat (comunicación)
+
+Chat en tiempo real entre Cristian (Windows Server / CachyOS) y Dany (Ubuntu / CachyOS).
+
+### En Ubuntu (Dany) — instalación con Docker (más simple)
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2
+sudo systemctl enable --now docker
+sudo usermod -aG docker $USER
+# cierra sesión SSH/consola y vuelve a entrar para que aplique el grupo docker
+```
+
+Crear carpeta y `docker-compose.yml`:
+
+```bash
+mkdir -p ~/rocketchat && cd ~/rocketchat
+sudo tee docker-compose.yml >/dev/null <<'EOF'
+services:
+  mongodb:
+    image: mongodb/mongodb-community-server:7.0-ubuntu2204
+    restart: unless-stopped
+    volumes:
+      - mongodb_data:/data/db
+
+  rocketchat:
+    image: registry.rocket.chat/rocketchat/rocket.chat:latest
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+    environment:
+      ROOT_URL: http://192.168.1.54:3000
+      PORT: 3000
+      MONGO_URL: mongodb://mongodb:27017/rocketchat
+      MONGO_OPLOG_URL: mongodb://mongodb:27017/local
+    ports:
+      - "3000:3000"
+
+volumes:
+  mongodb_data:
+EOF
+```
+
+> Cambia `ROOT_URL` a la IP real de la Ubuntu de Dany si no es `192.168.1.54`.
+
+```bash
+sudo docker compose up -d
+sudo ufw allow 3000/tcp
+sudo docker compose ps
+```
+
+Espera 1–2 minutos la primera vez (baja imágenes).
+
+### Prueba de interoperabilidad
+1. **Desde Windows Server (Cristian):** navegador → `http://<IP-Ubuntu>:3000`
+2. Crear el primer usuario admin en el wizard de Rocket.Chat
+3. **Desde el CachyOS de Dany** (o su host): abrir la misma URL y registrar otro usuario
+4. Enviar mensajes entre ambos  
+
+**Capturas:** wizard/admin, chat con mensaje de Cristian y de Dany.
+
+### Si Docker Compose falla
+Alternativa rápida con snap (en Ubuntu):
+```bash
+sudo snap install rocketchat-server
+# Luego abrir http://<IP-Ubuntu>:3000
+sudo ufw allow 3000/tcp
+```
+
+---
+
 # FASE 3 — Demo y documentación
 
-## Demo (mínimo 2 servicios)
+## Demo (mínimo 2 servicios) — sugerencia fuerte
 1. Mostrar ping Ubuntu ↔ Windows Server  
 2. **WordPress** abierto desde Windows Server  
-3. **XRDP** o **SFTP** en vivo  
+3. **Rocket.Chat** con chat en vivo entre ustedes (queda muy claro en la demo)  
+
 
 ## Entregable Word
 - Topología: Cristian = CachyOS + Windows Server; Dany = CachyOS + Ubuntu Server  
@@ -354,6 +432,7 @@ sudo systemctl restart xrdp
 - [ ] SFTP (WinSCP)  
 - [ ] PostgreSQL (DBeaver)  
 - [ ] XRDP (mstsc)  
+- [ ] Rocket.Chat (`http://<IP-Ubuntu>:3000` chat entre ambos)  
 
 ### Cierre
 - [ ] Capturas finales  
