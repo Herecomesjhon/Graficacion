@@ -3,9 +3,9 @@
 
 | | |
 |---|---|
-| **Equipo** | Cristian Muñoz Hinojosa (23121073) + compañero |
+| **Equipo** | Cristian Muñoz Hinojosa (23121073) + Dany |
 | **Host Cristian** | CachyOS → VM **Windows Server** |
-| **Host compañero** | Windows → VM **Kali Linux** |
+| **Host Dany** | CachyOS (Arch) → VM **Ubuntu Server** |
 | **Meta extra** | Conectividad entre las 2 VMs (Bridge) |
 
 ---
@@ -44,7 +44,7 @@
               demo)
 ```
 
-**Idea:** Kali (Linux del compañero) concentra los 4 servicios. Windows Server (tuyo) actúa como cliente (navegador, WinSCP, escritorio remoto, cliente SQL).  
+**Idea:** Ubuntu Server (VM de Dany) concentra los 4 servicios. Windows Server (VM de Cristian) actúa como cliente (navegador, WinSCP, escritorio remoto, cliente SQL).  
 Pasos detallados por persona: ver `ProyectoFinal-Pasos-Pareja.md`.
 
 ### Por qué Bridge (no NAT)

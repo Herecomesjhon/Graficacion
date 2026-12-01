@@ -1,112 +1,114 @@
-# Proyecto final — Pasos para la pareja
+# Proyecto final — Pasos para la pareja (actualizado)
 
 ## Quién hace qué
 
-| Persona | Sistema principal (host) | Máquina virtual |
+| Persona | Host (sistema principal) | Máquina virtual |
 |---|---|---|
-| **Tú (Cristian)** | CachyOS | **Windows Server** |
-| **Compañero** | Windows | **Kali Linux** |
+| **Tú (Cristian)** | **CachyOS** | **Windows Server** |
+| **Dany (compañero)** | **CachyOS** (Arch) | **Ubuntu Server** |
 
-Juntos = **2 VMs** (cumple la guía: 1 Windows + 1 Linux).  
-**Kali** concentra los 4 servicios; **Windows Server** (y ambos hosts) los prueban.
+Juntos = **2 VMs** (cumple la guía: 1 Windows + 1 Linux).
 
-### Los 4 servicios (en la VM Kali del compañero)
-1. Nginx + WordPress  
-2. SFTP  
-3. PostgreSQL  
-4. XRDP  
+### Los 4 servicios (van en la Ubuntu Server de Dany)
+1. **Nginx + WordPress** (web)  
+2. **SFTP** (archivos; no NFS)  
+3. **PostgreSQL** (base de datos)  
+4. **XRDP** (escritorio remoto)
 
-> Kali es Debian (usa `apt` como Ubuntu). Diferencias importantes: suele traer escritorio, y la red se maneja con **NetworkManager** (`nmcli`), no con netplan.
+Tú demuestras interoperabilidad desde **Windows Server** (y opcional desde tu CachyOS).
+
+### IPs de referencia (la última vez que probaron)
+| Equipo | IP ejemplo |
+|---|---|
+| Ubuntu Server (Dany) | `192.168.1.54` (confirmar con `ip -br a`) |
+| Windows Server (Cristian) | `192.168.1.55` |
+| Gateway | `192.168.1.1` |
+
+Si cambian de red, anoten las IPs nuevas.
 
 ---
 
-# FASE 0 — Preparar las VMs (cada quien en su PC)
+# FASE 0 — Crear las VMs
 
-## A) Tú (CachyOS) — crear Windows Server
+## A) Cristian (CachyOS) — Windows Server
 
-1. Abre VirtualBox (o VMware).
+1. Abre VirtualBox.
 2. Nueva VM:
    - Nombre: `WindowsServer-Interop`
-   - Tipo: Microsoft Windows / Windows 2022 (o 2019)
+   - Tipo: Microsoft Windows / Windows Server 2022 (o 2019)
    - RAM: **mínimo 4 GB** (mejor 6–8)
-   - Disco: **40 GB** o más
-   - ISO de Windows Server (Eval está bien)
-3. Instala Windows Server hasta llegar al escritorio/Admin.
-4. Crea un usuario administrador y anota usuario/contraseña.
-5. **Apaga** la VM.
+   - Disco: **40 GB+**
+3. Instala Windows Server, crea usuario Admin, anota contraseña.
+4. **Apaga** la VM.
 
-### Red Bridge (obligatorio)
-6. VM apagada → **Configuración → Red → Adaptador 1**
-7. Conectado a: **Adaptador puente (Bridged)**
-8. Nombre: tu Wi‑Fi/Ethernet real de CachyOS
-9. Guarda y **enciende** la VM.
+### Red Bridge
+5. Configuración → Red → Adaptador 1 → **Adaptador puente**
+6. Nombre: tu Wi‑Fi/Ethernet real de CachyOS
+7. Enciende la VM.
 
-### IP en Windows Server
-10. En la VM, abre CMD o PowerShell:
+### IP y ping
 ```powershell
 ipconfig
 ```
-11. Anota la **IPv4** (ejemplo: `192.168.1.60`).
-12. (Recomendado) Fijar IP:
-    - Configuración → Red → Adaptador → Propiedades → IPv4
-    - IP fija, máscara `255.255.255.0`, gateway = IP del router, DNS `1.1.1.1` o el del router
+Anota la IPv4 activa (ej. `192.168.1.55`). Si hay 2 Ethernet, usa la que tenga IP de tu LAN (no `169.254.x.x`).
 
-### Firewall Windows (para ping)
-13. PowerShell como Admin:
+Permitir ping (PowerShell Admin):
 ```powershell
 netsh advfirewall firewall add rule name="ICMP Allow" protocol=icmpv4:8,any dir=in action=allow
 ```
 
 ---
 
-## B) Compañero (Windows host) — crear Kali Linux
+## B) Dany (CachyOS) — Ubuntu Server
 
-1. Abre VirtualBox en su Windows.
-2. Descarga ISO oficial de Kali (o la imagen prebuilt VirtualBox `.ova` de kali.org — más fácil).
-3. Si crea VM manual:
-   - Nombre: `Kali-Interop`
-   - Tipo: Linux / Debian (64-bit)
-   - RAM: **mínimo 2 GB** (mejor **4 GB**)
-   - Disco: **40 GB** o más
-   - Habilitar PAE/NX si VirtualBox lo pide
-4. Instala Kali (o importa el `.ova`), crea usuario/contraseña — **anótenla**  
-   (en muchas imágenes el usuario por defecto es `kali`).
-5. **Apaga** la VM.
+1. Abre VirtualBox en su CachyOS.
+2. Nueva VM:
+   - Nombre: `UbuntuServer-Interop`
+   - Tipo: Linux / Ubuntu (64-bit)
+   - RAM: **mínimo 2 GB** (mejor 4)
+   - Disco: **25–40 GB**
+   - ISO: Ubuntu Server 22.04 o 24.04
+3. Durante el install: activa **OpenSSH server**, crea usuario/contraseña — **anótenla**.
+4. **Apaga** la VM.
 
 ### Red Bridge
-6. VM apagada → Settings → Network → Adapter 1  
-7. Attached to: **Bridged Adapter**  
-8. Name: la Wi‑Fi/Ethernet real de su PC Windows  
-9. Enciende la VM.
+5. Settings → Network → Adapter 1 → **Bridged Adapter**
+6. Name: su Wi‑Fi/Ethernet real de CachyOS
+7. Enciende la VM.
 
-### IP en Kali
-10. En terminal:
+### IP en Ubuntu
 ```bash
 ip -br a
 ```
-11. Anota la IP (ejemplo: `192.168.1.50`).
+Anota la IP (ej. `192.168.1.54`).
 
-12. (Recomendado) IP fija con NetworkManager — primero mira el nombre de la interfaz (`eth0`, `eth1`, `ens33`…):
+(Opcional) IP fija con netplan — mira el nombre de interfaz con `ip -br a` (puede ser `ens33`, `enp0s3`, etc.):
+
 ```bash
-ip -br a
-nmcli device status
-```
-Ejemplo fijando `eth0` a `192.168.1.50` (ajusten gateway a su router):
-```bash
-sudo nmcli con mod "Wired connection 1" \
-  ipv4.addresses 192.168.1.50/24 \
-  ipv4.gateway 192.168.1.1 \
-  ipv4.dns "1.1.1.1 8.8.8.8" \
-  ipv4.method manual
-
-# Si el nombre de la conexión es otro, listar con:
-nmcli con show
-
-sudo nmcli con up "Wired connection 1"
-ip -br a
+sudo nano /etc/netplan/00-installer-config.yaml
 ```
 
-### SSH en Kali (necesario para SFTP)
+Ejemplo:
+```yaml
+network:
+  version: 2
+  ethernets:
+    ens33:
+      dhcp4: false
+      addresses: [192.168.1.54/24]
+      routes:
+        - to: default
+          via: 192.168.1.1
+      nameservers:
+        addresses: [1.1.1.1, 8.8.8.8]
+```
+
+```bash
+sudo netplan apply
+ip -br a
+```
+
+### SSH
 ```bash
 sudo systemctl enable --now ssh
 sudo systemctl status ssh
@@ -114,88 +116,73 @@ sudo systemctl status ssh
 
 ---
 
-# FASE 1 — Misma red y ping (los dos juntos)
+# FASE 1 — Misma red y ping
 
 ## Condición
-- Ambos hosts en la **misma Wi‑Fi** (o un hotspot compartido del celular).
+- Ambos hosts CachyOS en la **misma Wi‑Fi** (o hotspot compartido).
 - Ambas VMs en **Bridge**.
 
-## Tabla de IPs (llenenla)
+## Tabla de IPs
 
 | Equipo | IP |
 |---|---|
-| Kali Linux (compañero) | ________________ |
-| Windows Server (tú) | ________________ |
-| Host CachyOS (tú) | ________________ |
-| Host Windows (compañero) | ________________ |
-| Gateway/router | ________________ |
+| Ubuntu Server (Dany) | ________________ |
+| Windows Server (Cristian) | ________________ |
+| CachyOS Cristian | ________________ |
+| CachyOS Dany | ________________ |
+| Gateway | ________________ |
 
-## Pruebas (en este orden)
+## Pruebas
 
-### 1) Dentro de cada VM → gateway
-**Kali:**
+**Desde Ubuntu (Dany):**
 ```bash
 ping -c 3 192.168.1.1
+ping -c 3 <IP-Windows-Server>
 ```
-**Windows Server:**
+
+**Desde Windows Server (Cristian):**
 ```powershell
 ping 192.168.1.1
+ping <IP-Ubuntu>
 ```
 
-### 2) Kali ↔ Windows Server (lo más importante)
-**Desde Kali (compañero):**
+**Desde cada CachyOS (host):**
 ```bash
+ping -c 3 <IP-Ubuntu>
 ping -c 3 <IP-Windows-Server>
 ```
-**Desde Windows Server (tú):**
-```powershell
-ping <IP-Kali>
-```
 
-### 3) Hosts ↔ VMs
-**Desde tu CachyOS:**
-```bash
-ping -c 3 <IP-Kali>
-ping -c 3 <IP-Windows-Server>
-```
-**Desde el Windows del compañero:**
-```powershell
-ping <IP-Kali>
-ping <IP-Windows-Server>
-```
+### Capturas de esta fase
+- Bridge en VirtualBox (ambos)
+- `ip -br a` / `ipconfig`
+- Ping Ubuntu ↔ Windows Server OK
 
-### Capturas obligatorias de esta fase
-- Bridge de cada VirtualBox  
-- `ip -br a` (Kali) / `ipconfig` (Windows Server)  
-- Ping Kali ↔ Windows Server OK  
+**No instalen servicios si el ping entre VMs falla.**
 
-**No pasen a servicios si el ping entre las 2 VMs falla.**
-
-### Si falla el ping
-| Problema | Qué hacer |
+### Si falla
+| Problema | Solución |
 |---|---|
-| VMs en NAT | Cambiar a Bridge |
-| Distinta Wi‑Fi | Misma red o hotspot |
+| NAT en vez de Bridge | Cambiar a Bridge |
+| Distinta Wi‑Fi | Misma red / hotspot |
 | Wi‑Fi aísla clientes | Hotspot del celular |
-| Windows no responde ping | Regla ICMP del Paso A.13 |
-| IPs distintas (ej. 192.168.1.x vs 192.168.0.x) | Misma subred |
+| Windows no responde ping | Regla ICMP |
+| `DUP!` / Redirect | Suele ser ruido de Bridge+Wi‑Fi; si hay 0% pérdida, pueden seguir |
 
 ---
 
-# FASE 2 — Servicios (compañero en Kali; tú pruebas desde Windows Server)
+# FASE 2 — Los 4 servicios
 
-> Todo esto se instala en **Kali**.  
-> Tú demuestras interoperabilidad desde **Windows Server**.
+> Todo se instala en **Ubuntu Server (Dany)**.  
+> Cristian prueba desde **Windows Server**.
+
+---
 
 ## Servicio 1 — Nginx + WordPress
 
-### En Kali (compañero)
+### En Ubuntu (Dany)
 ```bash
 sudo apt update
-sudo apt install -y nginx default-mysql-server php-fpm php-mysql php-xml php-gd php-curl php-mbstring unzip curl
-
-# Si default-mysql-server falla, prueba:
-# sudo apt install -y mariadb-server
+sudo apt install -y nginx mysql-server php-fpm php-mysql php-xml php-gd php-curl php-mbstring unzip curl
 
 sudo mysql -e "CREATE DATABASE wordpress DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 sudo mysql -e "CREATE USER 'wpuser'@'localhost' IDENTIFIED BY 'WpPass123!';"
@@ -206,13 +193,14 @@ curl -LO https://wordpress.org/latest.tar.gz
 sudo tar -xzf latest.tar.gz -C /var/www/
 sudo chown -R www-data:www-data /var/www/wordpress
 
-php -v   # anotar versión, ej. 8.2 o 8.3
+php -v
 ls /run/php/
 ```
 
-Crear `/etc/nginx/sites-available/wordpress` (ajusta el socket PHP a lo que salga en `ls /run/php/`):
+Crear sitio (ajusta `php8.3-fpm.sock` a tu versión):
 
-```nginx
+```bash
+sudo tee /etc/nginx/sites-available/wordpress >/dev/null <<'EOF'
 server {
     listen 80;
     server_name _;
@@ -225,55 +213,63 @@ server {
 
     location ~ \.php$ {
         include snippets/fastcgi-php.conf;
-        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
     }
 }
-```
+EOF
 
-```bash
 sudo ln -sf /etc/nginx/sites-available/wordpress /etc/nginx/sites-enabled/
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t
 sudo systemctl enable --now nginx
 sudo systemctl reload nginx
 
-# Firewall (si usan ufw)
-sudo apt install -y ufw
 sudo ufw allow OpenSSH
 sudo ufw allow 80/tcp
 sudo ufw --force enable
+
+# Verificar en la propia Ubuntu
+curl -I http://127.0.0.1
+sudo ss -tlnp | grep ':80'
 ```
 
-### Prueba (tú en Windows Server)
-1. Navegador → `http://<IP-Kali>`
-2. Completar instalación WordPress (crear admin)
-3. Login y publicar un post de prueba  
-**Capturas:** sitio desde Windows + login
+Debe escuchar en `0.0.0.0:80` y `curl` debe dar `200` o redirección.
+
+### Prueba (Cristian en Windows Server)
+1. Navegador → `http://<IP-Ubuntu>`
+2. Instalar WordPress:
+   - DB: `wordpress`
+   - User: `wpuser`
+   - Pass: `WpPass123!`
+   - Host: `localhost`
+3. Crear admin, login, publicar un post  
+**Capturas:** instalador + login desde Windows
 
 ---
 
-## Servicio 2 — SFTP (archivos; NO usamos NFS)
+## Servicio 2 — SFTP (archivos; NO NFS)
 
-### En Kali
+### En Ubuntu (Dany)
 ```bash
 sudo systemctl enable --now ssh
 sudo ufw allow 22/tcp
 sudo mkdir -p /srv/compartido
 sudo chown $USER:$USER /srv/compartido
-echo "hola desde Kali $(date)" > /srv/compartido/prueba.txt
+echo "hola desde Ubuntu $(date)" > /srv/compartido/prueba.txt
 ```
 
-### Prueba (tú en Windows Server)
+### Prueba (Cristian en Windows Server)
 1. Instalar **WinSCP**
-2. Protocolo SFTP, host = IP Kali, usuario/pass de Kali
-3. Descargar `prueba.txt` y subir un archivo desde Windows  
-**Capturas:** transferencia en ambos sentidos
+2. Protocolo: **SFTP**
+3. Host: IP Ubuntu, usuario/pass de Ubuntu
+4. Bajar `prueba.txt` y subir un archivo de Windows  
+**Capturas:** transferencia bidireccional
 
 ---
 
 ## Servicio 3 — PostgreSQL
 
-### En Kali
+### En Ubuntu (Dany)
 ```bash
 sudo apt install -y postgresql postgresql-contrib
 sudo systemctl enable --now postgresql
@@ -283,7 +279,7 @@ CREATE USER interop WITH PASSWORD 'PgPass123!';
 CREATE DATABASE taller OWNER interop;
 \c taller
 CREATE TABLE alumnos (id serial PRIMARY KEY, nombre text);
-INSERT INTO alumnos (nombre) VALUES ('Cristian'), ('Companero');
+INSERT INTO alumnos (nombre) VALUES ('Cristian'), ('Dany');
 GRANT ALL ON ALL TABLES IN SCHEMA public TO interop;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO interop;
 SQL
@@ -294,75 +290,86 @@ sudo systemctl restart postgresql
 sudo ufw allow 5432/tcp
 ```
 
-### Prueba (tú en Windows Server)
-1. Instalar **DBeaver** o pgAdmin  
-2. Host = IP Kali, puerto 5432, DB `taller`, user `interop`, pass `PgPass123!`  
+### Prueba (Cristian en Windows Server)
+1. Instalar **DBeaver** o pgAdmin
+2. Host = IP Ubuntu, puerto `5432`, DB `taller`, user `interop`, pass `PgPass123!`
 3. Ejecutar:
 ```sql
 SELECT * FROM alumnos;
 ```
-**Capturas:** conexión + resultado del SELECT
+**Capturas:** conexión + SELECT
 
 ---
 
 ## Servicio 4 — XRDP
 
-> Kali ya trae escritorio (XFCE/GNOME/KDE según ISO). XRDP permite controlarlo desde Windows.
-
-### En Kali
+### En Ubuntu (Dany)
 ```bash
-sudo apt install -y xrdp
-echo xfce4-session > ~/.xsession   # si usan XFCE; si es otro DE, ajustar
+sudo apt install -y xrdp xfce4 xfce4-goodies
+echo xfce4-session > ~/.xsession
 sudo systemctl enable --now xrdp
 sudo ufw allow 3389/tcp
 ```
 
-Si al conectar sale pantalla negra, prueba:
+### Prueba (Cristian en Windows Server)
+1. Escritorio remoto (`mstsc`)
+2. Equipo = IP Ubuntu
+3. Login con usuario Linux  
+**Capturas:** escritorio Ubuntu desde Windows
+
+Si pantalla negra:
 ```bash
-sudo apt install -y xfce4 xfce4-goodies
 echo xfce4-session > ~/.xsession
 sudo systemctl restart xrdp
 ```
-
-### Prueba (tú en Windows Server)
-1. **Escritorio remoto** (`mstsc`)
-2. Equipo = IP Kali
-3. Login con usuario Kali  
-**Capturas:** escritorio Kali visto desde Windows Server
 
 ---
 
 # FASE 3 — Demo y documentación
 
-## Demo (al menos 2 servicios)
-1. Mostrar ping entre Kali ↔ Windows Server  
+## Demo (mínimo 2 servicios)
+1. Mostrar ping Ubuntu ↔ Windows Server  
 2. **WordPress** abierto desde Windows Server  
 3. **XRDP** o **SFTP** en vivo  
 
 ## Entregable Word
-- IPs y topología (tú = Windows Server; compañero = Kali)  
+- Topología: Cristian = CachyOS + Windows Server; Dany = CachyOS + Ubuntu Server  
+- IPs fijas / Bridge  
 - Instalación de cada servicio + capturas  
-- Pruebas desde Windows → Kali  
-- Fallos y soluciones  
+- Pruebas cruzadas Windows → Ubuntu  
+- Fallos y soluciones (ej. Nginx apagado → `systemctl enable --now nginx`)
 
 ---
 
-# Orden del día (checklist)
+# Checklist del día
 
-### Primero
-- [ ] Tú: Windows Server en Bridge + IP + ICMP  
-- [ ] Compañero: Kali en Bridge + IP + SSH  
+### Primero (red)
+- [ ] Cristian: Windows Server Bridge + IP + ICMP  
+- [ ] Dany: Ubuntu Server Bridge + IP + SSH  
 - [ ] Misma Wi‑Fi/hotspot  
-- [ ] Ping bidireccional entre VMs + capturas  
+- [ ] Ping entre VMs + capturas  
 
-### Después
-- [ ] WordPress  
-- [ ] SFTP  
-- [ ] PostgreSQL  
-- [ ] XRDP  
-- [ ] Capturas finales + Word  
+### Servicios (en Ubuntu)
+- [ ] WordPress (Nginx corriendo, prueba desde Windows)  
+- [ ] SFTP (WinSCP)  
+- [ ] PostgreSQL (DBeaver)  
+- [ ] XRDP (mstsc)  
+
+### Cierre
+- [ ] Capturas finales  
+- [ ] Reporte Word  
 
 ---
 
-**Ahora:** hagan solo **FASE 0 + FASE 1**.  
-Cuando tengan ping Kali ↔ Windows Server, avísame con las IPs y seguimos con WordPress.
+## Contraseñas de lab (cámbienlas si quieren)
+
+| Servicio | Usuario | Password |
+|---|---|---|
+| WordPress DB | `wpuser` | `WpPass123!` |
+| PostgreSQL | `interop` | `PgPass123!` |
+| SFTP / XRDP | usuario Ubuntu de Dany | su password |
+
+---
+
+**Ahora:** confirmen FASE 0+1 con IPs actuales (ping Ubuntu ↔ Windows).  
+Luego Dany levanta WordPress en Ubuntu y Cristian abre `http://<IP-Ubuntu>` desde Windows Server.
