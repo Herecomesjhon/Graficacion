@@ -22,14 +22,16 @@ Juntos = **2 VMs** (cumple la guía: 1 Windows + 1 Linux).
 La guía pide **al menos 4**; con Rocket.Chat cubren también Comunicación.  
 Tú demuestras interoperabilidad desde **Windows Server** (y opcional desde tu CachyOS).
 
-### IPs de referencia (la última vez que probaron)
-| Equipo | IP ejemplo |
+### IPs actuales (red escuela `10.27.x.x`)
+| Equipo | IP |
 |---|---|
-| Ubuntu Server (Dany) | `192.168.1.54` (confirmar con `ip -br a`) |
-| Windows Server (Cristian) | `192.168.1.55` |
-| Gateway | `192.168.1.1` |
+| CachyOS Cristian (`wlan0`) | `10.27.216.27` |
+| Windows Server (Cristian) | `10.27.218.164` |
+| CachyOS Dany (`wlan0`) | `10.27.216.117` |
+| Ubuntu Server (Dany) | debe ser `10.27.x.x` en **Bridge** (NO `192.168.122.x`) |
 
-Si cambian de red, anoten las IPs nuevas.
+> Si Ubuntu sigue en `192.168.122.32`, está en NAT: cámbienla a Bridge antes de los servicios.  
+> Abajo se usa `<IP-Ubuntu>` = la IP Bridge real de Dany.
 
 ---
 
@@ -362,7 +364,7 @@ services:
     depends_on:
       - mongodb
     environment:
-      ROOT_URL: http://192.168.1.54:3000
+      ROOT_URL: http://<IP-Ubuntu>:3000
       PORT: 3000
       MONGO_URL: mongodb://mongodb:27017/rocketchat
       MONGO_OPLOG_URL: mongodb://mongodb:27017/local
@@ -374,7 +376,7 @@ volumes:
 EOF
 ```
 
-> Cambia `ROOT_URL` a la IP real de la Ubuntu de Dany si no es `192.168.1.54`.
+> Pon en `ROOT_URL` la IP Bridge real de Ubuntu (ej. `http://10.27.218.xx:3000`).
 
 ```bash
 sudo docker compose up -d
