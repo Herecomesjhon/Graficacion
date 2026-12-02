@@ -7,7 +7,7 @@ Sistema web para la base de datos **NEGOCIOSAAS**, migrada de PostgreSQL (relaci
 | 1. Control de acceso (roles/permisos) | RBAC: colección `roles` con permisos; middleware `requirePermiso()` en cada ruta (`lib/auth.js`); pantalla **Seguridad → Roles y permisos** (matriz editable) y **Usuarios** (crear, cambiar rol, desactivar, cambiar contraseña). |
 | 2. Control de sesiones | Login/logout con contraseñas bcrypt; sesiones guardadas en MongoDB (`sessions`, expiran tras 30 min de inactividad); bitácora `sesiones` (inicio, fin, última actividad, IP, navegador, motivo: logout / expirada / cerrada por admin); bloqueo tras 5 intentos fallidos (`intentos_login`); pantalla **Seguridad → Sesiones** con botón **Forzar cierre**. |
 | 3. Migración PostgreSQL → MongoDB | `scripts/migrar.js` (ver abajo). Resultado verificado guardado en la colección `migraciones` y visible en el panel de inicio. |
-| 4. Botón de respaldo | Menú **Respaldo → Generar respaldo**: descarga un `.zip` con cada colección en Extended JSON + `manifiesto.json`; historial en la colección `backups`. |
+| 4. Botón de respaldo | Menú **Administración → Respaldos → Generar respaldo ahora**: descarga un `.zip` con cada colección en Extended JSON + `manifiesto.json`. Además hay **respaldos automáticos cada 8 horas** (ver abajo). Los `.zip` se guardan en Atlas (GridFS `respaldos`) y el historial en `backups`. |
 | 5. En la nube | Base en MongoDB Atlas (M0 gratis), app en Render (plan gratis). Configuración solo por variables de entorno. |
 
 ## Modelo de datos (relacional → documentos)
@@ -23,7 +23,7 @@ Las 16 tablas de PostgreSQL quedan en 11 colecciones. Las tablas hijas 1:N se **
 | `categoria`, `cliente`, `proveedor`, `negocio` | colecciones homónimas en plural |
 | `usuario` | `usuarios` (+ `rol`, `activo`, contraseña bcrypt) |
 | `sesion` | `sesiones` (bitácora ampliada) |
-| *(nuevo)* | `roles`, `sessions`, `intentos_login`, `backups`, `migraciones`, `contadores` |
+| *(nuevo)* | `roles`, `sessions`, `intentos_login`, `backups` + GridFS `respaldos`, `locks`, `migraciones`, `contadores` |
 
 Las llaves primarias originales se conservan como `_id` (enteros), así que los ids de PostgreSQL siguen siendo válidos.
 
@@ -99,6 +99,30 @@ Alternativa manual (sin Blueprint): **New → Web Service**, Root Directory `neg
 - **`bad auth : authentication failed`**: usuario o contraseña de `MONGODB_URI` incorrectos. Copia la cadena de Atlas y reemplaza `<db_password>` (incluidos los signos `< >`) por la contraseña real del usuario de **Database Access**, no la de tu cuenta de Atlas. Si la contraseña tiene `@ : / ? # %`, codifícala (p. ej. `@` → `%40`) o cámbiala en Atlas por una solo alfanumérica. Guarda en **Environment** y luego **Manual Deploy → Deploy latest commit**.
 - **`SSL ... alert internal error` / `ServerSelection`**: falta `0.0.0.0/0` en Atlas → Network Access.
 
+## Respaldos automáticos (cada 8 horas)
+
+- Cada respaldo (manual o automático) se sube a **GridFS** (`respaldos.files` / `respaldos.chunks`) dentro de Atlas, así que sobrevive a reinicios de Render (su disco es efímero). Se descarga desde **Respaldos → Historial**.
+- Con `NODE_ENV=production` el servidor revisa cada 15 min si el último automático tiene más de `BACKUP_INTERVALO_HORAS` y, si toca, genera uno (`tipo: automatico`). Un candado en la colección `locks` evita duplicados si hay varias instancias.
+- Se conservan los últimos `BACKUP_RETENCION` archivos automáticos; los anteriores se borran de GridFS y quedan en el historial como *Depurado*.
+- La pantalla **Respaldos** muestra el último automático, la próxima ejecución y el estado del programador; **Estado del sistema** resume base de datos, servidor, migración y respaldos.
+
+Render gratis se duerme sin visitas, así que el temporizador solo corre mientras la instancia está despierta. Para garantizar las 8 h, configura un cron externo (p. ej. [cron-job.org](https://cron-job.org), gratis) que también la despierta:
+
+| Campo | Valor |
+|---|---|
+| URL | `https://negociosaas-mongo.onrender.com/cron/backup` |
+| Horario | cada 8 horas (o cada hora: la ruta solo respalda si ya pasaron 8 h) |
+| Encabezado | `Authorization: Bearer <CRON_SECRET>` |
+
+Respuesta: `{"ok":true,"ejecutado":true,...}` o `{"ok":true,"ejecutado":false,"motivo":"aún no toca"}`. `?forzar=1` respalda aunque no toque. Sin `CRON_SECRET` la ruta responde 404. El valor está en Render → **Environment** → `CRON_SECRET` (el Blueprint lo genera).
+
+| Variable | Default | Uso |
+|---|---|---|
+| `BACKUP_AUTOMATICO` | `1` en producción, `0` en local | Activa el temporizador interno |
+| `BACKUP_INTERVALO_HORAS` | `8` | Frecuencia |
+| `BACKUP_RETENCION` | `10` | Automáticos que se conservan |
+| `CRON_SECRET` | *(vacío)* | Habilita `/cron/backup` |
+
 ## Restaurar un respaldo
 
 Descomprime el `.zip` y por cada colección:
@@ -115,6 +139,8 @@ lib/auth.js            carga de usuario + requireLogin / requirePermiso
 lib/permisos.js        catálogo de permisos y roles por defecto
 lib/sesiones.js        bitácora de sesiones
 lib/entidades.js       definición de catálogos (CRUD genérico)
+lib/backup.js          respaldos (zip EJSON, GridFS, retención, programador)
+lib/estado.js          estado del sistema (Atlas, Render, migración, respaldos)
 routes/                auth, inicio, catálogos, ventas, admin (usuarios/roles/sesiones), backup
 scripts/migrar.js      migración PostgreSQL -> MongoDB
 views/                 plantillas EJS + Bootstrap

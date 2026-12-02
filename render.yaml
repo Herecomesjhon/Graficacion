@@ -18,3 +18,9 @@ services:
         generateValue: true
       - key: MONGODB_URI
         sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: BACKUP_INTERVALO_HORAS
+        value: "8"
+      - key: BACKUP_RETENCION
+        value: "10"

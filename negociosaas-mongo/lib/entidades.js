@@ -2,7 +2,7 @@
 // tipo: text | email | number | bool | date | ref (referencia a otra colección por _id)
 const ENTIDADES = {
   negocios: {
-    titulo: 'Negocios',
+    titulo: 'Sucursales',
     campos: [
       { name: 'nombre', label: 'Nombre', tipo: 'text', requerido: true },
       { name: 'eslogan', label: 'Eslogan', tipo: 'text' },

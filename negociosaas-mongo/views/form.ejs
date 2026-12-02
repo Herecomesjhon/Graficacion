@@ -1,21 +1,26 @@
 <%- include('partials/header', { titulo: entidad.titulo }) %>
-<h1 class="h3 mb-3"><%= doc._id ? 'Editar' : 'Nuevo' %> · <%= entidad.titulo %></h1>
-<% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
-<div class="card shadow-sm"><div class="card-body">
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/c/<%= entidad.clave %>" class="text-decoration-none text-muted"><%= entidad.titulo %></a></div>
+    <h1><%= doc._id ? `Editar registro #${doc._id}` : 'Nuevo registro' %></h1>
+  </div>
+</div>
+<% if (error) { %><div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle me-1"></i><%= error %></div><% } %>
+<div class="card" style="max-width:900px"><div class="card-body">
 <form method="post">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <div class="row g-3">
   <% for (const c of entidad.campos) { const v = doc[c.name]; %>
     <div class="col-md-6">
       <% if (c.tipo === 'bool') { %>
-        <div class="form-check mt-4">
-          <input class="form-check-input" type="checkbox" id="<%= c.name %>" name="<%= c.name %>" <%= (v === true || v === 'on') ? 'checked' : '' %>>
+        <div class="form-check form-switch mt-4">
+          <input class="form-check-input" type="checkbox" role="switch" id="<%= c.name %>" name="<%= c.name %>" <%= (v === true || v === 'on') ? 'checked' : '' %>>
           <label class="form-check-label" for="<%= c.name %>"><%= c.label %></label>
         </div>
       <% } else if (c.tipo === 'ref') { %>
         <label class="form-label" for="<%= c.name %>"><%= c.label %></label>
         <select class="form-select" id="<%= c.name %>" name="<%= c.name %>">
-          <option value="">— ninguno —</option>
+          <option value="">— Sin asignar —</option>
           <% for (const o of opciones[c.name]) { %><option value="<%= o._id %>" <%= String(o._id) === String(v) ? 'selected' : '' %>><%= o.nombre %></option><% } %>
         </select>
       <% } else { %>
@@ -28,9 +33,10 @@
     </div>
   <% } %>
   </div>
-  <div class="mt-4 d-flex gap-2">
-    <button class="btn btn-success">Guardar</button>
-    <a class="btn btn-outline-secondary" href="/c/<%= entidad.clave %>">Cancelar</a>
+  <hr class="my-4">
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Guardar cambios</button>
+    <a class="btn btn-light border btn-sm" href="/c/<%= entidad.clave %>">Cancelar</a>
   </div>
 </form>
 </div></div>

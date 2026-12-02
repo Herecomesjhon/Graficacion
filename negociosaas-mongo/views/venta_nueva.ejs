@@ -1,34 +1,48 @@
-<%- include('partials/header', { titulo: 'Nueva venta' }) %>
-<h1 class="h3 mb-3">Nueva venta</h1>
-<% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
-<div class="card shadow-sm"><div class="card-body">
+<%- include('partials/header', { titulo: 'Registrar venta' }) %>
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/ventas" class="text-decoration-none text-muted">Ventas</a></div>
+    <h1>Registrar venta</h1>
+    <div class="sub">El inventario se descuenta al guardar. Se valida el stock disponible.</div>
+  </div>
+</div>
+<% if (error) { %><div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle me-1"></i><%= error %></div><% } %>
 <form method="post">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
-  <div class="row g-3 mb-3">
-    <div class="col-md-4"><label class="form-label">Cliente</label>
-      <select class="form-select" name="id_cliente"><option value="">Público general</option>
-        <% for (const c of clientes) { %><option value="<%= c._id %>"><%= c.nombre %> <%= c.apellido %></option><% } %></select></div>
-    <div class="col-md-4"><label class="form-label">Empleado</label>
-      <select class="form-select" name="id_empleado"><option value="">—</option>
-        <% for (const e of empleados) { %><option value="<%= e._id %>"><%= e.nombre %> <%= e.apellido %></option><% } %></select></div>
-    <div class="col-md-4"><label class="form-label">Tipo de pago</label>
-      <select class="form-select" name="tipo_pago" required>
-        <% for (const t of ['Efectivo', 'Tarjeta', 'Transferencia']) { %><option><%= t %></option><% } %></select></div>
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card"><div class="card-header">Datos del ticket</div><div class="card-body">
+        <div class="mb-3"><label class="form-label">Cliente</label>
+          <select class="form-select" name="id_cliente"><option value="">Público general</option>
+            <% for (const c of clientes) { %><option value="<%= c._id %>"><%= c.nombre %> <%= c.apellido %></option><% } %></select></div>
+        <div class="mb-3"><label class="form-label">Atendió</label>
+          <select class="form-select" name="id_empleado"><option value="">—</option>
+            <% for (const e of empleados) { %><option value="<%= e._id %>"><%= e.nombre %> <%= e.apellido %></option><% } %></select></div>
+        <div><label class="form-label">Forma de pago</label>
+          <select class="form-select" name="tipo_pago" required>
+            <% for (const t of ['Efectivo', 'Tarjeta', 'Transferencia']) { %><option><%= t %></option><% } %></select></div>
+      </div></div>
+    </div>
+    <div class="col-lg-8">
+      <div class="card"><div class="card-header">Productos</div>
+        <table class="table">
+          <thead><tr><th>Producto</th><th style="width:130px" class="num">Cantidad</th></tr></thead>
+          <tbody>
+          <% for (let i = 0; i < lineas; i++) { %>
+            <tr>
+              <td><select class="form-select form-select-sm" name="producto_<%= i %>"><option value="">—</option>
+                <% for (const p of productos) { %><option value="<%= p._id %>"><%= p.nombre %> · <%= f.dinero(p.pvp_sugerido) %><%= p.inventario ? ' · stock ' + p.inventario.stock_actual : '' %></option><% } %></select></td>
+              <td><input class="form-control form-control-sm text-end" type="number" min="0" step="1" name="cantidad_<%= i %>" value="<%= i === 0 ? 1 : 0 %>"></td>
+            </tr>
+          <% } %>
+          </tbody>
+        </table>
+        <div class="card-body border-top d-flex gap-2">
+          <button class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Registrar venta</button>
+          <a class="btn btn-light border btn-sm" href="/ventas">Cancelar</a>
+        </div>
+      </div>
+    </div>
   </div>
-  <table class="table table-sm">
-    <thead><tr><th>Producto</th><th style="width:140px">Cantidad</th></tr></thead>
-    <tbody>
-    <% for (let i = 0; i < lineas; i++) { %>
-      <tr>
-        <td><select class="form-select form-select-sm" name="producto_<%= i %>"><option value="">—</option>
-          <% for (const p of productos) { %><option value="<%= p._id %>"><%= p.nombre %> · <%= f.dinero(p.pvp_sugerido) %><%= p.inventario ? ' · stock ' + p.inventario.stock_actual : '' %></option><% } %></select></td>
-        <td><input class="form-control form-control-sm" type="number" min="0" step="1" name="cantidad_<%= i %>" value="<%= i === 0 ? 1 : 0 %>"></td>
-      </tr>
-    <% } %>
-    </tbody>
-  </table>
-  <button class="btn btn-success">Registrar venta</button>
-  <a class="btn btn-outline-secondary" href="/ventas">Cancelar</a>
 </form>
-</div></div>
 <%- include('partials/footer') %>

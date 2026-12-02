@@ -11,6 +11,7 @@ const PERMISOS = {
   'sesiones:ver': 'Ver bitácora de sesiones',
   'sesiones:cerrar': 'Forzar cierre de sesiones',
   'backup:crear': 'Generar y descargar respaldos',
+  'sistema:ver': 'Ver estado del sistema (base de datos, servidor, respaldos)',
 };
 
 const ROLES_DEFAULT = [
@@ -18,7 +19,7 @@ const ROLES_DEFAULT = [
   {
     _id: 'gerente',
     nombre: 'Gerente',
-    permisos: ['dashboard:ver', 'catalogos:ver', 'catalogos:editar', 'ventas:ver', 'ventas:crear', 'rh:ver', 'sesiones:ver', 'backup:crear'],
+    permisos: ['dashboard:ver', 'catalogos:ver', 'catalogos:editar', 'ventas:ver', 'ventas:crear', 'rh:ver', 'sesiones:ver', 'backup:crear', 'sistema:ver'],
   },
   { _id: 'empleado', nombre: 'Empleado', permisos: ['dashboard:ver', 'catalogos:ver', 'ventas:ver', 'ventas:crear'] },
 ];

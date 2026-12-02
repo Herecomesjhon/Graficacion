@@ -4,10 +4,14 @@ const crypto = require('crypto');
 const express = require('express');
 const session = require('express-session');
 const { MongoStore } = require('connect-mongo');
-const { connect, client, DB_NAME } = require('./lib/db');
+const { connect, client, getDb, DB_NAME } = require('./lib/db');
 const { cargarUsuario } = require('./lib/auth');
 const { tocar } = require('./lib/sesiones');
+const { PERMISOS } = require('./lib/permisos');
+const { iniciarProgramador } = require('./lib/backup');
+const { estadoSistema } = require('./lib/estado');
 const formato = require('./lib/formato');
+const VERSION = require('./package.json').version;
 
 const PORT = process.env.PORT || 3000;
 const PROD = process.env.NODE_ENV === 'production';
@@ -17,16 +21,24 @@ const SESSION_SECRET = process.env.SESSION_SECRET || (PROD ? null : 'dev-secret-
 async function main() {
   if (!SESSION_SECRET) throw new Error('Falta la variable SESSION_SECRET');
   await connect();
+  // Permisos agregados en versiones nuevas: el admin siempre los tiene todos; el gerente recibe sistema:ver.
+  await getDb().collection('roles').updateOne({ _id: 'admin' }, { $addToSet: { permisos: { $each: Object.keys(PERMISOS) } } });
+  await getDb().collection('roles').updateOne({ _id: 'gerente' }, { $addToSet: { permisos: 'sistema:ver' } });
+
+  const auto = process.env.BACKUP_AUTOMATICO ?? (PROD ? '1' : '0');
+  if (auto === '1') iniciarProgramador();
 
   const app = express();
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
   app.set('trust proxy', 1);
   app.locals.f = formato;
+  app.locals.version = VERSION;
 
   app.use(express.urlencoded({ extended: false }));
-  app.use('/public', express.static(path.join(__dirname, 'public')));
+  app.use('/public', express.static(path.join(__dirname, 'public'), { maxAge: PROD ? '1d' : 0 }));
   app.get('/healthz', (req, res) => res.json({ ok: true }));
+  app.use(require('./routes/backup').cron);
 
   app.use(
     session({
@@ -44,6 +56,7 @@ async function main() {
   app.use((req, res, next) => {
     res.locals.usuario = null;
     res.locals.puede = () => false;
+    res.locals.sistema = null;
     if (!req.session.csrf) req.session.csrf = crypto.randomBytes(24).toString('hex');
     res.locals.csrf = req.session.csrf;
     res.locals.msg = req.query.msg || null;
@@ -55,8 +68,12 @@ async function main() {
   });
 
   app.use((req, res, next) => cargarUsuario(req, res, next).catch(next));
-  app.use((req, res, next) => {
-    if (req.usuario) tocar(req.session.sesionId).catch(() => {});
+  app.use(async (req, res, next) => {
+    res.locals.sistema = null;
+    if (req.usuario) {
+      tocar(req.session.sesionId).catch(() => {});
+      res.locals.sistema = await estadoSistema().catch(() => null);
+    }
     next();
   });
 
