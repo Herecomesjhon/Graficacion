@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../lib/db');
 const { registrarInicio, registrarFin } = require('../lib/sesiones');
@@ -7,9 +8,17 @@ const router = express.Router();
 const MAX_INTENTOS = 5;
 const BLOQUEO_MIN = 10;
 
-router.get('/login', (req, res) => {
+// Sin usuario, cada visita a /login arranca una sesión limpia con token nuevo (descarta restos de sesiones expiradas).
+router.get('/login', (req, res, next) => {
   if (req.usuario) return res.redirect('/');
-  res.render('login', { error: null, correo: '' });
+  req.session.regenerate((err) => {
+    if (err) return next(err);
+    req.session.csrf = res.locals.csrf = crypto.randomBytes(24).toString('hex');
+    req.session.save((err2) => {
+      if (err2) return next(err2);
+      res.render('login', { error: null, correo: '' });
+    });
+  });
 });
 
 router.post('/login', async (req, res) => {

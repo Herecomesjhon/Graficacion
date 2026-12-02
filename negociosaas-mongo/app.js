@@ -15,6 +15,11 @@ const VERSION = require('./package.json').version;
 
 const PORT = process.env.PORT || 3000;
 const PROD = process.env.NODE_ENV === 'production';
+
+function tokenValido(enviado, esperado) {
+  if (typeof enviado !== 'string' || typeof esperado !== 'string' || enviado.length !== esperado.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(enviado), Buffer.from(esperado));
+}
 const SESSION_MINUTOS = Number(process.env.SESSION_MINUTOS || 30);
 const SESSION_SECRET = process.env.SESSION_SECRET || (PROD ? null : 'dev-secret-cambiar');
 
@@ -63,8 +68,19 @@ async function main() {
     res.locals.csrf = req.session.csrf;
     res.locals.msg = req.query.msg || null;
     res.locals.ruta = req.path;
-    if (req.method === 'POST' && req.body._csrf !== req.session.csrf) {
-      return res.status(403).render('error', { titulo: 'Solicitud inválida', mensaje: 'Token CSRF inválido. Recarga la página.' });
+    // Las páginas llevan el token CSRF: no deben salir de caché ni restaurarse con el botón Atrás.
+    res.set('Cache-Control', 'no-store');
+    if (req.method === 'POST' && !tokenValido(req.body._csrf, req.session.csrf)) {
+      // Formulario viejo (sesión expirada, pestaña restaurada o doble envío): se recupera en vez de mostrar un error sin salida.
+      if (req.path === '/login') {
+        req.session.csrf = res.locals.csrf = crypto.randomBytes(24).toString('hex');
+        return res.status(403).render('login', {
+          error: 'La página de acceso expiró. Escribe de nuevo tu contraseña.',
+          correo: String(req.body.correo || '').trim(),
+        });
+      }
+      if (!req.session.usuarioId) return res.redirect('/login?msg=' + encodeURIComponent('Tu sesión expiró. Inicia sesión de nuevo.'));
+      return res.status(403).render('error', { titulo: 'Solicitud inválida', mensaje: 'El formulario expiró. Recarga la página e inténtalo de nuevo.' });
     }
     next();
   });
