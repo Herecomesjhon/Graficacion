@@ -34,6 +34,8 @@ async function main() {
   app.set('trust proxy', 1);
   app.locals.f = formato;
   app.locals.version = VERSION;
+  // Los estáticos se cachean 1 día: la clave cambia en cada despliegue para que los teléfonos no mezclen HTML nuevo con CSS viejo.
+  app.locals.asset = `${VERSION}-${(process.env.RENDER_GIT_COMMIT || Date.now().toString(36)).slice(0, 8)}`;
 
   app.use(express.urlencoded({ extended: false }));
   app.use('/public', express.static(path.join(__dirname, 'public'), { maxAge: PROD ? '1d' : 0 }));
