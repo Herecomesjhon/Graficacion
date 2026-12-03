@@ -6,6 +6,7 @@ const PERMISOS = {
   'ventas:ver': 'Ver ventas',
   'ventas:crear': 'Registrar ventas',
   'rh:ver': 'Ver empleados, asistencia y evaluaciones',
+  'rh:gestionar': 'Dar de baja y reactivar empleados de la plantilla',
   'usuarios:gestionar': 'Administrar usuarios',
   'roles:gestionar': 'Administrar roles y permisos',
   'sesiones:ver': 'Ver bitácora de sesiones',
@@ -19,7 +20,7 @@ const ROLES_DEFAULT = [
   {
     _id: 'gerente',
     nombre: 'Gerente',
-    permisos: ['dashboard:ver', 'catalogos:ver', 'catalogos:editar', 'ventas:ver', 'ventas:crear', 'rh:ver', 'sesiones:ver', 'backup:crear', 'sistema:ver'],
+    permisos: ['dashboard:ver', 'catalogos:ver', 'catalogos:editar', 'ventas:ver', 'ventas:crear', 'rh:ver', 'rh:gestionar', 'sesiones:ver', 'backup:crear', 'sistema:ver'],
   },
   { _id: 'empleado', nombre: 'Empleado', permisos: ['dashboard:ver', 'catalogos:ver', 'ventas:ver', 'ventas:crear'] },
 ];

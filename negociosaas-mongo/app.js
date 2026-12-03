@@ -26,9 +26,9 @@ const SESSION_SECRET = process.env.SESSION_SECRET || (PROD ? null : 'dev-secret-
 async function main() {
   if (!SESSION_SECRET) throw new Error('Falta la variable SESSION_SECRET');
   await connect();
-  // Permisos agregados en versiones nuevas: el admin siempre los tiene todos; el gerente recibe sistema:ver.
+  // Permisos agregados en versiones nuevas: el admin siempre los tiene todos; el gerente recibe sistema:ver y rh:gestionar.
   await getDb().collection('roles').updateOne({ _id: 'admin' }, { $addToSet: { permisos: { $each: Object.keys(PERMISOS) } } });
-  await getDb().collection('roles').updateOne({ _id: 'gerente' }, { $addToSet: { permisos: 'sistema:ver' } });
+  await getDb().collection('roles').updateOne({ _id: 'gerente' }, { $addToSet: { permisos: { $each: ['sistema:ver', 'rh:gestionar'] } } });
 
   const auto = process.env.BACKUP_AUTOMATICO ?? (PROD ? '1' : '0');
   if (auto === '1') iniciarProgramador();

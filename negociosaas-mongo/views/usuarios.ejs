@@ -3,9 +3,10 @@
   <div>
     <div class="crumb">Administración</div>
     <h1>Usuarios</h1>
-    <div class="sub"><%= usuarios.filter((u) => u.activo).length %> activos de <%= usuarios.length %> · desactivar un usuario cierra sus sesiones abiertas</div>
+    <div class="sub"><%= usuarios.filter((u) => u.activo).length %> con acceso de <%= usuarios.length %> cuentas · desactivar una cuenta cierra sus sesiones abiertas</div>
   </div>
 </div>
+<div class="alert alert-light border small py-2"><i class="bi bi-info-circle me-1"></i><strong>Acceso al sistema.</strong> Activo/Inactivo controla si la cuenta puede iniciar sesión. No cambia la plantilla de personal: el alta y la baja de empleados se gestionan en <a href="/empleados">Personal → Empleados</a>.</div>
 <% if (error) { %><div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle me-1"></i><%= error %></div><% } %>
 <div class="card mb-3">
   <div class="card-header">Alta de usuario</div>
@@ -22,20 +23,20 @@
 </div>
 <div class="card"><div class="table-wrap">
 <table class="table table-hover">
-  <thead><tr><th>ID</th><th>Usuario</th><th>Origen</th><th>Estado</th><th>Último acceso</th><th>Rol · Estado · Restablecer contraseña</th></tr></thead>
+  <thead><tr><th>ID</th><th>Usuario</th><th>Origen</th><th>Acceso al sistema</th><th>Último acceso</th><th>Rol · Acceso · Restablecer contraseña</th></tr></thead>
   <tbody>
   <% for (const u of usuarios) { %>
     <tr>
       <td class="id-col"><%= u._id %></td>
       <td><div class="fw-semibold"><%= u.nombre %></div><div class="small text-muted"><%= u.correo %></div></td>
       <td><span class="badge-soft <%= u.origen === 'postgresql' ? 'bs-info' : 'bs-muted' %>"><%= u.origen === 'postgresql' ? 'Migrado' : 'Sistema' %></span></td>
-      <td><span class="badge-soft <%= u.activo ? 'bs-ok' : 'bs-err' %>"><%= u.activo ? 'Activo' : 'Inactivo' %></span></td>
+      <td><span class="badge-soft <%= u.activo ? 'bs-ok' : 'bs-err' %>"><%= u.activo ? 'Activo' : 'Inactivo' %></span><div class="small text-muted"><%= u.activo ? 'puede iniciar sesión' : 'sin inicio de sesión' %></div></td>
       <td class="small text-nowrap"><%= u.ultimo_acceso ? f.relativo(u.ultimo_acceso) : 'Nunca' %></td>
       <td>
         <form method="post" action="/admin/usuarios/<%= u._id %>" class="d-flex gap-2 align-items-center">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <select class="form-select form-select-sm" name="rol" style="width:auto"><% for (const r of roles) { %><option value="<%= r._id %>" <%= r._id === u.rol ? 'selected' : '' %>><%= r.nombre %></option><% } %></select>
-          <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" name="activo" <%= u.activo ? 'checked' : '' %> title="Activo"></div>
+          <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" name="activo" <%= u.activo ? 'checked' : '' %> title="Acceso al sistema (activo = puede iniciar sesión)" aria-label="Acceso al sistema"></div>
           <input class="form-control form-control-sm" type="password" name="password" placeholder="Nueva contraseña" style="width:150px">
           <button class="btn btn-light border btn-sm">Guardar</button>
         </form>
