@@ -48,11 +48,11 @@ async function sincronizarExpiradas() {
   }
 }
 
-// Cierra en la bitácora y luego borra del store. La bitácora manda: cargarUsuario expulsa
-// cualquier sesión cuyo registro ya no esté activo, aunque una petición en curso vuelva a guardar su cookie.
+// Cierra la sesión en la bitácora. La bitácora manda: cargarUsuario expulsa en la siguiente petición
+// cualquier sesión cuyo registro ya no esté activo (y entonces destruye su documento en `sessions`).
+// No se borra aquí del store para que esa petición todavía sepa quién era y pueda mostrarle el motivo.
 async function cerrarSesion(s, motivo) {
   await registrarFin(s._id, motivo);
-  if (s.sid) await getDb().collection('sessions').deleteOne({ _id: s.sid });
 }
 
 async function cerrarSesionesDeUsuario(idUsuario, motivo, { excepto = null } = {}) {
