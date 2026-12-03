@@ -23,7 +23,7 @@ Las 16 tablas de PostgreSQL quedan en 11 colecciones. Las tablas hijas 1:N se **
 | `categoria`, `cliente`, `proveedor`, `negocio` | colecciones homónimas en plural |
 | `usuario` | `usuarios` (+ `rol`, `activo`, contraseña bcrypt) |
 | `sesion` | `sesiones` (bitácora ampliada) |
-| *(nuevo)* | `roles`, `sessions`, `intentos_login`, `backups` + GridFS `respaldos`, `locks`, `migraciones`, `contadores` |
+| *(nuevo)* | `roles`, `sessions`, `intentos_login`, `backups` + GridFS `respaldos`, `locks`, `movimientos_inventario`, `migraciones`, `contadores` |
 
 Las llaves primarias originales se conservan como `_id` (enteros), así que los ids de PostgreSQL siguen siendo válidos.
 
@@ -99,6 +99,10 @@ Alternativa manual (sin Blueprint): **New → Web Service**, Root Directory `neg
 - **`bad auth : authentication failed`**: usuario o contraseña de `MONGODB_URI` incorrectos. Copia la cadena de Atlas y reemplaza `<db_password>` (incluidos los signos `< >`) por la contraseña real del usuario de **Database Access**, no la de tu cuenta de Atlas. Si la contraseña tiene `@ : / ? # %`, codifícala (p. ej. `@` → `%40`) o cámbiala en Atlas por una solo alfanumérica. Guarda en **Environment** y luego **Manual Deploy → Deploy latest commit**.
 - **`SSL ... alert internal error` / `ServerSelection`**: falta `0.0.0.0/0` en Atlas → Network Access.
 
+## Inventario
+
+**Operación → Inventario** (`/inventario`) muestra el stock de cada producto (`productos.inventario.stock_actual`) frente a su mínimo. Con el permiso `inventario:ajustar` (admin y gerente) cada fila tiene **Agregar**: suma la cantidad con `$inc` (atómico, igual que el descuento de las ventas) y registra la entrada en `movimientos_inventario` (cantidad, stock anterior → resultante, nota, usuario). Todas las escrituras van a MongoDB (`MONGODB_URI`); PostgreSQL solo se lee una vez en `scripts/migrar.js`.
+
 ## Respaldos automáticos (cada 8 horas)
 
 - Cada respaldo (manual o automático) se sube a **GridFS** (`respaldos.files` / `respaldos.chunks`) dentro de Atlas, así que sobrevive a reinicios de Render (su disco es efímero). Se descarga desde **Respaldos → Historial**.
@@ -141,7 +145,7 @@ lib/sesiones.js        bitácora de sesiones
 lib/entidades.js       definición de catálogos (CRUD genérico)
 lib/backup.js          respaldos (zip EJSON, GridFS, retención, programador)
 lib/estado.js          estado del sistema (Atlas, Render, migración, respaldos)
-routes/                auth, inicio, catálogos, ventas, admin (usuarios/roles/sesiones), backup
+routes/                auth, inicio, catálogos, ventas, inventario (entradas de stock), admin (usuarios/roles/sesiones), backup
 scripts/migrar.js      migración PostgreSQL -> MongoDB
 views/                 plantillas EJS + Bootstrap
 ```

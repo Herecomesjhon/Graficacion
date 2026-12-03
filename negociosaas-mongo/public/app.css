@@ -71,6 +71,7 @@ a.kpi-link:hover .card { border-color: #9ca3af; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; }
 .id-col { color: #9ca3af; font-variant-numeric: tabular-nums; width: 1%; }
 .table-wrap { max-height: 70vh; overflow: auto; }
+[id^="producto-"], [id^="empleado-"] { scroll-margin-top: calc(var(--top-h) + 3.5rem); }
 
 .badge-soft { font-weight: 600; font-size: .7rem; padding: .25em .55em; border-radius: .35rem; border: 1px solid transparent; }
 .bs-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }

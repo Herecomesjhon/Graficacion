@@ -12,6 +12,7 @@
         <input class="form-control" name="q" placeholder="Buscar por nombre" value="<%= q %>">
       </div>
     </form>
+    <% if (entidad.clave === 'productos') { %><a class="btn btn-light border btn-sm text-nowrap" href="/inventario" id="btn-ir-inventario"><i class="bi bi-boxes me-1"></i><%= puede('inventario:ajustar') ? 'Agregar stock' : 'Inventario' %></a><% } %>
     <% if (puede('catalogos:editar')) { %><a class="btn btn-primary btn-sm text-nowrap" href="/c/<%= entidad.clave %>/nuevo"><i class="bi bi-plus-lg me-1"></i>Nuevo</a><% } %>
   </div>
 </div>

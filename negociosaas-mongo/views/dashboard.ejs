@@ -31,7 +31,7 @@
 <div class="row g-3">
   <div class="col-xl-7">
     <div class="card h-100">
-      <div class="card-header"><span><i class="bi bi-exclamation-triangle text-warning me-1"></i>Inventario en nivel mínimo</span><span class="badge-soft <%= bajoStock.length ? 'bs-warn' : 'bs-ok' %>"><%= bajoStock.length %> productos</span></div>
+      <div class="card-header"><span><i class="bi bi-exclamation-triangle text-warning me-1"></i>Inventario en nivel mínimo</span><span class="d-flex align-items-center gap-2"><span class="badge-soft <%= bajoStock.length ? 'bs-warn' : 'bs-ok' %>"><%= bajoStock.length %> productos</span><a class="small fw-normal" href="/inventario">Reabastecer →</a></span></div>
       <% if (!bajoStock.length) { %><div class="card-body text-muted small">Todo el inventario está por encima del mínimo.</div><% } else { %>
       <table class="table table-hover">
         <thead><tr><th>Producto</th><th class="num">Stock actual</th><th class="num">Mínimo</th><th>Estado</th></tr></thead>

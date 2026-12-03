@@ -25,6 +25,7 @@
     <%- item('/', 'bi-speedometer2', 'Panel', r === '/') %>
     <% if (puede('ventas:ver')) { %><%- item('/ventas', 'bi-receipt', 'Ventas', r === '/ventas') %><% } %>
     <% if (puede('ventas:crear')) { %><%- item('/ventas/nueva', 'bi-cart-plus', 'Registrar venta', r === '/ventas/nueva') %><% } %>
+    <% if (puede('catalogos:ver')) { %><%- item('/inventario', 'bi-boxes', 'Inventario', r === '/inventario') %><% } %>
     <% if (puede('catalogos:ver')) { %>
       <div class="side-section">Catálogos</div>
       <%- item('/c/productos', 'bi-box-seam', 'Productos', r.startsWith('/c/productos')) %>

@@ -3,6 +3,7 @@ const PERMISOS = {
   'dashboard:ver': 'Ver panel principal',
   'catalogos:ver': 'Ver catálogos (productos, clientes, proveedores...)',
   'catalogos:editar': 'Crear, editar y eliminar en catálogos',
+  'inventario:ajustar': 'Agregar stock (entradas de inventario)',
   'ventas:ver': 'Ver ventas',
   'ventas:crear': 'Registrar ventas',
   'rh:ver': 'Ver empleados, asistencia y evaluaciones',
@@ -20,7 +21,7 @@ const ROLES_DEFAULT = [
   {
     _id: 'gerente',
     nombre: 'Gerente',
-    permisos: ['dashboard:ver', 'catalogos:ver', 'catalogos:editar', 'ventas:ver', 'ventas:crear', 'rh:ver', 'rh:gestionar', 'sesiones:ver', 'backup:crear', 'sistema:ver'],
+    permisos: ['dashboard:ver', 'catalogos:ver', 'catalogos:editar', 'inventario:ajustar', 'ventas:ver', 'ventas:crear', 'rh:ver', 'rh:gestionar', 'sesiones:ver', 'backup:crear', 'sistema:ver'],
   },
   { _id: 'empleado', nombre: 'Empleado', permisos: ['dashboard:ver', 'catalogos:ver', 'ventas:ver', 'ventas:crear'] },
 ];
