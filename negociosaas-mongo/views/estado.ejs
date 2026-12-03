@@ -1,0 +1,78 @@
+<%- include('partials/header', { titulo: 'Estado del sistema' }) %>
+<div class="page-head">
+  <div>
+    <div class="crumb">Administración</div>
+    <h1>Estado del sistema</h1>
+    <div class="sub">Salud de la base de datos, el servidor de aplicación y los procesos programados</div>
+  </div>
+  <a class="btn btn-light border btn-sm" href="/estado"><i class="bi bi-arrow-clockwise me-1"></i>Actualizar</a>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><span><i class="bi bi-database me-1"></i>Base de datos</span><span class="badge-soft <%= s.bd.ok ? 'bs-ok' : 'bs-err' %>"><%= s.bd.ok ? 'Operativa' : 'Sin conexión' %></span></div>
+      <div class="card-body"><dl class="dl-grid">
+        <dt>Proveedor</dt><dd><%= s.entorno.atlas ? 'MongoDB Atlas' : 'MongoDB' %><%= s.bd.version ? ' ' + s.bd.version : '' %></dd>
+        <dt>Host</dt><dd class="mono"><%= s.entorno.host %></dd>
+        <dt>Base</dt><dd class="mono"><%= s.entorno.base %></dd>
+        <dt>Latencia</dt><dd><%= s.bd.ok ? s.bd.ms + ' ms' : '—' %></dd>
+        <% if (s.almacenamiento) { %>
+        <dt>Datos</dt><dd><%= f.bytes(s.almacenamiento.datos) %> · índices <%= f.bytes(s.almacenamiento.indices) %></dd>
+        <dt>Colecciones</dt><dd><%= s.almacenamiento.colecciones %></dd>
+        <% } %>
+        <% if (s.bd.error) { %><dt>Error</dt><dd class="text-danger"><%= s.bd.error %></dd><% } %>
+      </dl></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><span><i class="bi bi-cloud me-1"></i>Servidor de aplicación</span><span class="badge-soft <%= s.entorno.produccion ? 'bs-ok' : 'bs-warn' %>"><%= s.entorno.produccion ? 'Producción' : 'Desarrollo' %></span></div>
+      <div class="card-body"><dl class="dl-grid">
+        <dt>Plataforma</dt><dd><%= s.entorno.render ? 'Render · ' + s.entorno.servicio : 'Servidor local' %></dd>
+        <dt>Instancia</dt><dd class="mono"><%= s.entorno.instancia %></dd>
+        <dt>URL pública</dt><dd><%= s.entorno.url || '—' %></dd>
+        <dt>Versión</dt><dd>v<%= version %><%= s.entorno.commit ? ' · commit ' + s.entorno.commit : '' %></dd>
+        <dt>Node.js</dt><dd><%= s.entorno.node %></dd>
+        <dt>Activo desde</dt><dd><%= f.fechaHora(s.entorno.inicio) %> (<%= f.duracion(s.uptimeSeg) %>)</dd>
+        <dt>Sesiones activas</dt><dd><%= s.sesionesActivas %></dd>
+        <dt>Zona horaria</dt><dd><%= f.TZ %> · <%= f.ZONA %>. MongoDB guarda las fechas en UTC.</dd>
+      </dl></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><span><i class="bi bi-database-check me-1"></i>Respaldos automáticos</span><span class="badge-soft <%= s.programador.activo ? 'bs-ok' : 'bs-muted' %>"><%= s.programador.activo ? 'Programador activo' : 'Programador inactivo' %></span></div>
+      <div class="card-body"><dl class="dl-grid">
+        <dt>Frecuencia</dt><dd>Cada <%= s.intervaloHoras %> horas</dd>
+        <dt>Último automático</dt><dd><%= s.ultimoAuto ? f.fechaHora(s.ultimoAuto.fecha) + ' (' + f.relativo(s.ultimoAuto.fecha) + ')' : 'Ninguno' %></dd>
+        <dt>Próximo</dt><dd><%= f.fechaHora(s.proximoAuto) %> (<%= f.relativo(s.proximoAuto) %>)</dd>
+        <dt>Último de cualquier tipo</dt><dd><%= s.ultimoBackup ? f.relativo(s.ultimoBackup.fecha) + ' · ' + s.ultimoBackup.tipo : 'Ninguno' %></dd>
+      </dl></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><span><i class="bi bi-arrow-left-right me-1"></i>Migración</span>
+        <% if (s.migracion) { %><span class="badge-soft <%= s.migracion.ok ? 'bs-ok' : 'bs-err' %>"><%= s.migracion.ok ? 'Verificada' : 'Con diferencias' %></span><% } %></div>
+      <div class="card-body"><dl class="dl-grid">
+        <% if (s.migracion) { %>
+        <dt>Origen</dt><dd><%= s.migracion.origen %></dd>
+        <dt>Destino</dt><dd><%= s.migracion.destino %></dd>
+        <dt>Fecha</dt><dd><%= f.fechaHora(s.migracion.fecha) %></dd>
+        <dt>Tablas</dt><dd><%= s.migracion.tablas.filter((t) => t.ok).length %> / <%= s.migracion.tablas.length %> verificadas</dd>
+        <% } else { %><dt>Estado</dt><dd>Pendiente</dd><% } %>
+      </dl></div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Colecciones</div>
+      <div class="table-wrap" style="max-height:360px">
+      <table class="table table-hover">
+        <thead><tr><th>Colección</th><th class="num">Documentos</th></tr></thead>
+        <tbody><% for (const c of colecciones) { %><tr><td class="mono"><%= c.nombre %></td><td class="num"><%= c.documentos %></td></tr><% } %></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

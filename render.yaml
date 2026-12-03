@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: negociosaas-mongo
+    runtime: node
+    plan: free
+    rootDir: negociosaas-mongo
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_DB
+        value: negociosaas
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: BACKUP_INTERVALO_HORAS
+        value: "8"
+      - key: BACKUP_RETENCION
+        value: "10"

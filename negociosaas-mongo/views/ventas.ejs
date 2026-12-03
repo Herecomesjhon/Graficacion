@@ -1,0 +1,30 @@
+<%- include('partials/header', { titulo: 'Ventas' }) %>
+<% const total = ventas.reduce((s, v) => s + (v.total || 0), 0); %>
+<div class="page-head">
+  <div>
+    <div class="crumb">Operación</div>
+    <h1>Ventas</h1>
+    <div class="sub"><%= ventas.length %> tickets · <%= f.dinero(total) %> acumulado</div>
+  </div>
+  <% if (puede('ventas:crear')) { %><a class="btn btn-primary btn-sm" href="/ventas/nueva"><i class="bi bi-cart-plus me-1"></i>Registrar venta</a><% } %>
+</div>
+<div class="card"><div class="table-wrap">
+<table class="table table-hover">
+  <thead><tr><th>Ticket</th><th>Fecha</th><th>Cliente</th><th>Atendió</th><th>Pago</th><th>Productos</th><th class="num">Total</th></tr></thead>
+  <tbody>
+  <% for (const v of ventas) { %>
+    <tr>
+      <td class="mono">#<%= String(v._id).padStart(5, '0') %></td>
+      <td class="text-nowrap"><%= f.fechaHora(v.fecha) %></td>
+      <td><%= v.cliente ? v.cliente.nombre : 'Público general' %></td>
+      <td><%= v.empleado ? v.empleado.nombre : '—' %></td>
+      <td><span class="badge-soft bs-muted"><%= v.tipo_pago %></span></td>
+      <td class="small"><% if (!v.items.length) { %><span class="badge-soft bs-warn">Sin detalle</span><% } %>
+        <% for (const it of v.items) { %><div><%= it.cantidad ? it.cantidad + ' × ' : '' %><%= it.producto %> <span class="text-muted"><%= f.dinero(it.subtotal) %></span></div><% } %></td>
+      <td class="num fw-semibold"><%= f.dinero(v.total) %></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+</div></div>
+<%- include('partials/footer') %>

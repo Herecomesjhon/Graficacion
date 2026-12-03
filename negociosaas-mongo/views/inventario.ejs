@@ -1,0 +1,85 @@
+<%- include('partials/header', { titulo: 'Inventario' }) %>
+<%
+  const ajusta = puede('inventario:ajustar');
+  const conInv = productos.filter((p) => p.inventario);
+  const agotados = conInv.filter((p) => p.inventario.stock_actual <= 0).length;
+  const bajos = conInv.filter((p) => p.inventario.stock_actual > 0 && p.inventario.stock_actual <= p.inventario.stock_minimo).length;
+  const unidades = conInv.reduce((s, p) => s + (p.inventario.stock_actual || 0), 0);
+%>
+<div class="page-head">
+  <div>
+    <div class="crumb">Operación</div>
+    <h1>Inventario</h1>
+    <div class="sub">Existencias por producto · las ventas descuentan stock y las entradas lo suman</div>
+  </div>
+  <a class="btn btn-light border btn-sm" href="/c/productos"><i class="bi bi-box-seam me-1"></i>Catálogo de productos</a>
+</div>
+<% if (error) { %><div class="alert alert-danger py-2 small" id="inventario-error"><i class="bi bi-exclamation-triangle me-1"></i><%= error %></div><% } %>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card kpi"><div class="label">Productos</div><div class="value"><%= productos.length %></div><div class="hint"><%= conInv.length %> con control de stock</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi"><div class="label">Unidades en existencia</div><div class="value"><%= unidades %></div><div class="hint">suma de stock actual</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi"><div class="label">Agotados</div><div class="value <%= agotados ? 'text-danger' : '' %>"><%= agotados %></div><div class="hint">stock en 0</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi"><div class="label">En mínimo</div><div class="value <%= bajos ? 'text-warning' : '' %>"><%= bajos %></div><div class="hint">reabastecer pronto</div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-xxl-8">
+    <div class="card"><div class="table-wrap">
+    <table class="table table-hover" id="tabla-inventario">
+      <thead><tr><th>Producto</th><th class="num">Stock</th><th class="num d-none d-md-table-cell">Mínimo</th><th class="d-none d-md-table-cell">Estado</th><th class="d-none d-lg-table-cell">Ubicación</th><% if (ajusta) { %><th>Agregar stock</th><% } %></tr></thead>
+      <tbody>
+      <% for (const p of productos) { const inv = p.inventario; const nivel = !inv ? '' : inv.stock_actual <= 0 ? 'text-danger' : inv.stock_actual <= inv.stock_minimo ? 'text-warning' : ''; %>
+        <tr id="producto-<%= p._id %>" class="<%= resaltar === p._id ? 'table-success' : '' %>">
+          <td><div class="fw-semibold"><%= p.nombre %></div><div class="small text-muted">#<%= p._id %> · <%= p.categoria || 'Sin categoría' %></div></td>
+          <td class="num fw-semibold stock-actual <%= nivel %>"><%= inv ? inv.stock_actual : '—' %></td>
+          <td class="num d-none d-md-table-cell"><%= inv ? inv.stock_minimo : '—' %></td>
+          <td class="d-none d-md-table-cell">
+            <% if (!inv) { %><span class="badge-soft bs-muted">Sin control</span>
+            <% } else if (inv.stock_actual <= 0) { %><span class="badge-soft bs-err">Agotado</span>
+            <% } else if (inv.stock_actual <= inv.stock_minimo) { %><span class="badge-soft bs-warn">Reabastecer</span>
+            <% } else { %><span class="badge-soft bs-ok">Disponible</span><% } %>
+          </td>
+          <td class="small text-muted d-none d-lg-table-cell"><%= inv && inv.ubicacion_bodega ? inv.ubicacion_bodega : '—' %></td>
+          <% if (ajusta) { %>
+          <td>
+            <form method="post" action="/inventario/<%= p._id %>/entrada" class="d-flex gap-1 form-entrada">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input class="form-control form-control-sm" type="number" name="cantidad" min="1" max="<%= maxEntrada %>" step="1" inputmode="numeric" placeholder="Cant." required style="width: 76px" aria-label="Cantidad a agregar a <%= p.nombre %>">
+              <input class="form-control form-control-sm d-none d-md-block" name="nota" maxlength="200" placeholder="Nota" aria-label="Nota (opcional)" style="min-width: 110px">
+              <button class="btn btn-primary btn-sm text-nowrap btn-agregar" title="Agregar al stock"><i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline"> Agregar</span></button>
+            </form>
+          </td>
+          <% } %>
+        </tr>
+      <% } %>
+      </tbody>
+    </table>
+    </div></div>
+  </div>
+  <div class="col-12 col-xxl-4">
+    <div class="card" id="ultimas-entradas">
+      <div class="card-header"><span><i class="bi bi-box-arrow-in-down me-1"></i>Últimas entradas</span><span class="small text-muted fw-normal">movimientos_inventario</span></div>
+      <% if (!entradas.length) { %><div class="card-body small text-muted">Aún no hay entradas registradas.</div><% } else { %>
+      <table class="table">
+        <tbody><% for (const m of entradas) { %>
+          <tr>
+            <td><div class="fw-semibold"><%= m.producto %> <span class="text-success">+<%= m.cantidad %></span></div>
+              <div class="small text-muted"><%= m.stock_anterior %> → <%= m.stock_resultante %> · <%= m.usuario %><%= m.nota ? ' · ' + m.nota : '' %></div></td>
+            <td class="small text-muted text-nowrap text-end" title="<%= f.fechaHoraLarga(m.fecha) %>"><%= f.relativo(m.fecha) %><div><%= f.fechaHora(m.fecha) %></div></td>
+          </tr>
+        <% } %></tbody>
+      </table>
+      <% } %>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.form-entrada').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      if (f.dataset.enviado) { e.preventDefault(); return; }
+      f.dataset.enviado = '1'; f.querySelector('button').disabled = true;
+    });
+  });
+</script>
+<%- include('partials/footer') %>

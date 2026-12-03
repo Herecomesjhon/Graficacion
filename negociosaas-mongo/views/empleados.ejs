@@ -1,0 +1,92 @@
+<%- include('partials/header', { titulo: 'Empleados' }) %>
+<% const gestiona = puede('rh:gestionar'); %>
+<div class="page-head">
+  <div>
+    <div class="crumb">Personal</div>
+    <h1>Empleados</h1>
+    <div class="sub"><%= activos %> activos · <%= total - activos %> de baja · <%= total %> en el expediente</div>
+  </div>
+  <div class="btn-group btn-group-sm" role="group" aria-label="Filtrar por estado">
+    <% for (const [k, label] of [['todos', 'Todos'], ['activos', 'Activos'], ['baja', 'De baja']]) { %>
+      <a class="btn <%= filtro === k ? 'btn-primary' : 'btn-light border' %>" href="/empleados?estado=<%= k %>" id="filtro-<%= k %>"><%= label %></a>
+    <% } %>
+  </div>
+</div>
+<div class="alert alert-light border small py-2"><i class="bi bi-info-circle me-1"></i><strong>Plantilla de personal.</strong> Dar de baja retira al empleado de la plantilla activa (ya no aparece al registrar ventas) y conserva su expediente; volver a dar de alta lo reactiva. Esto no cambia su acceso al sistema: las cuentas de inicio de sesión se activan o desactivan en <a href="/admin/usuarios">Administración → Usuarios</a>.</div>
+<div class="card"><div class="table-wrap">
+<table class="table table-hover" id="tabla-empleados">
+  <thead><tr><th>ID</th><th>Nombre</th><th>RFC</th><th class="num">Salario</th><th>Plantilla</th><% if (gestiona) { %><th></th><% } %><th>Acceso al sistema</th><th>Asistencia</th><th>Evaluaciones</th></tr></thead>
+  <tbody>
+  <% if (!empleados.length) { %><tr><td colspan="9" class="text-center text-muted py-4">No hay empleados en este filtro.</td></tr><% } %>
+  <% for (const e of empleados) { const cuenta = acceso[String(e.correo || '').toLowerCase()]; %>
+    <tr id="empleado-<%= e._id %>" class="<%= e.fecha_baja ? 'text-muted' : '' %>">
+      <td class="id-col"><%= e._id %></td>
+      <td><div class="fw-semibold"><%= e.nombre %> <%= e.apellido %></div><div class="small text-muted"><%= e.correo %></div></td>
+      <td class="mono"><%= e.rfc %></td>
+      <td class="num"><%= f.dinero(e.salario) %></td>
+      <td class="text-nowrap">
+        <span class="badge-soft estado-plantilla <%= e.fecha_baja ? 'bs-err' : 'bs-ok' %>"><%= e.fecha_baja ? 'Baja' : 'Activo' %></span>
+        <div class="small text-muted">
+          <% if (e.fecha_baja) { %>desde <span title="<%= f.fechaHoraLarga(e.fecha_baja) %>"><%= f.fechaHora(e.fecha_baja) %></span><%= e.motivo_baja ? ' · ' + e.motivo_baja : '' %>
+          <% } else if (e.fecha_reingreso) { %>reingreso <span title="<%= f.fechaHoraLarga(e.fecha_reingreso) %>"><%= f.fechaHora(e.fecha_reingreso) %></span>
+          <% } else { %>alta <%= f.fecha(e.fecha_contratacion) %><% } %>
+        </div>
+      </td>
+      <% if (gestiona) { %>
+      <td class="text-nowrap">
+        <% if (e.fecha_baja) { %>
+          <form method="post" action="/empleados/<%= e._id %>/estado" class="d-inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="accion" value="alta"><input type="hidden" name="volver" value="<%= filtro %>">
+            <button class="btn btn-outline-primary btn-sm btn-alta"><i class="bi bi-arrow-counterclockwise me-1"></i>Dar de alta</button>
+          </form>
+        <% } else { %>
+          <button type="button" class="btn btn-light border btn-sm text-danger btn-baja" data-bs-toggle="modal" data-bs-target="#modal-baja"
+            data-id="<%= e._id %>" data-nombre="<%= e.nombre %> <%= e.apellido %>"><i class="bi bi-person-dash me-1"></i>Dar de baja</button>
+        <% } %>
+      </td>
+      <% } %>
+      <td class="text-nowrap">
+        <% if (cuenta === undefined) { %><span class="badge-soft bs-muted">Sin cuenta</span>
+        <% } else { %><span class="badge-soft <%= cuenta ? 'bs-info' : 'bs-muted' %>" title="<%= cuenta ? 'La cuenta puede iniciar sesión' : 'La cuenta no puede iniciar sesión' %>"><%= cuenta ? 'Con acceso' : 'Cuenta inactiva' %></span><% } %>
+      </td>
+      <td class="small"><% for (const a of (e.asistencias || [])) { %><div><%= f.fecha(a.fecha) %> · <%= a.estado %><%= a.horas_extra ? ' (+' + a.horas_extra + ' h)' : '' %></div><% } %></td>
+      <td class="small"><% for (const ev of (e.evaluaciones || [])) { %><div><%= f.fecha(ev.fecha) %> · desempeño <%= ev.desempeno_x10 %> · prod. <%= ev.productividad %></div><% } %></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+</div></div>
+
+<% if (gestiona) { %>
+<div class="modal fade" id="modal-baja" tabindex="-1" aria-labelledby="modal-baja-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" class="modal-content" id="form-baja">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="accion" value="baja"><input type="hidden" name="volver" value="<%= filtro %>">
+      <div class="modal-header">
+        <h2 class="modal-title h6" id="modal-baja-titulo">Dar de baja a <span id="baja-nombre"></span></h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label" for="baja-motivo">Motivo (opcional)</label>
+        <input class="form-control" id="baja-motivo" name="motivo" maxlength="200" placeholder="Renuncia, fin de contrato…">
+        <p class="small text-muted mt-2 mb-0">Se guarda la fecha de baja y el expediente se conserva. Puedes reactivarlo después con <em>Dar de alta</em>.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-danger" id="btn-confirmar-baja"><i class="bi bi-person-dash me-1"></i>Confirmar baja</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  document.getElementById('modal-baja').addEventListener('show.bs.modal', function (ev) {
+    var b = ev.relatedTarget;
+    document.getElementById('form-baja').action = '/empleados/' + b.dataset.id + '/estado';
+    document.getElementById('baja-nombre').textContent = b.dataset.nombre;
+    document.getElementById('baja-motivo').value = '';
+  });
+</script>
+<% } %>
+<%- include('partials/footer') %>

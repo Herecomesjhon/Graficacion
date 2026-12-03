@@ -1,0 +1,65 @@
+<%- include('partials/header', { titulo: 'Sesiones' }) %>
+<div class="page-head">
+  <div>
+    <div class="crumb">Administración</div>
+    <h1>Sesiones</h1>
+    <div class="sub">Sesiones con expiración tras 30 min de inactividad · bitácora de inicios, cierres e intentos de acceso</div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><span><i class="bi bi-broadcast text-success me-1"></i>Sesiones activas</span><span class="badge-soft bs-ok"><%= activas.length %></span></div>
+  <div class="table-wrap">
+  <table class="table table-hover" id="tabla-activas">
+    <thead><tr><th>ID</th><th>Usuario</th><th>Inicio</th><th>Última actividad</th><th>IP</th><th>Navegador</th><th></th></tr></thead>
+    <tbody>
+    <% if (!activas.length) { %><tr><td colspan="7" class="text-center text-muted py-3">No hay sesiones activas.</td></tr><% } %>
+    <% for (const s of activas) { %>
+      <tr>
+        <td class="id-col"><%= s._id %></td>
+        <td><%= s.correo %><% if (s._id === actual) { %> <span class="badge-soft bs-info">Esta sesión</span><% } %></td>
+        <td class="text-nowrap small"><%= f.fechaHora(s.fecha_inicio) %></td>
+        <td class="text-nowrap small" title="<%= f.fechaHoraLarga(s.ultima_actividad) %>"><%= f.relativo(s.ultima_actividad) %></td>
+        <td class="mono"><%= s.ip %></td>
+        <td class="small text-muted text-truncate" style="max-width:260px" title="<%= s.user_agent %>"><%= s.user_agent %></td>
+        <td class="text-end"><% if (puede('sesiones:cerrar') && s._id !== actual) { %>
+          <form method="post" action="/admin/sesiones/<%= s._id %>/cerrar"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-light border text-danger"><i class="bi bi-x-octagon me-1"></i>Forzar cierre</button></form>
+        <% } %></td>
+      </tr>
+    <% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header">Historial</div>
+      <div class="table-wrap" style="max-height:480px">
+      <table class="table table-hover">
+        <thead><tr><th>ID</th><th>Usuario</th><th>Inicio</th><th>Fin</th><th>Motivo</th><th>IP</th></tr></thead>
+        <tbody>
+        <% const clase = (m) => m === 'logout' ? 'bs-ok' : m === 'expirada' ? 'bs-warn' : m === 'migrada' ? 'bs-muted' : 'bs-err'; %>
+        <% for (const s of historial) { %>
+          <tr><td class="id-col"><%= s._id %></td><td><%= s.correo %></td><td class="small text-nowrap"><%= f.fechaHora(s.fecha_inicio) %></td>
+            <td class="small text-nowrap"><%= s.fecha_fin ? f.fechaHora(s.fecha_fin) : '—' %></td><td><span class="badge-soft <%= clase(s.motivo_fin) %>"><%= s.motivo_fin %></span></td><td class="mono"><%= s.ip || '—' %></td></tr>
+        <% } %>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card">
+      <div class="card-header">Intentos de acceso</div>
+      <div class="table-wrap" style="max-height:480px">
+      <table class="table">
+        <tbody>
+        <% for (const i of intentos) { %>
+          <tr><td><i class="bi <%= i.exito ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger' %>"></i></td><td class="small"><%= i.correo %></td><td class="small text-muted text-nowrap text-end" title="<%= f.fechaHoraLarga(i.fecha) %>"><%= f.relativo(i.fecha) %></td></tr>
+        <% } %>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

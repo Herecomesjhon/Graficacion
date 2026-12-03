@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <title>Iniciar sesión · NEGOCIOSAAS Console</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/public/app.css?v=<%= asset %>" rel="stylesheet">
+</head>
+<body>
+<div class="login-page">
+  <section class="login-side">
+    <div class="d-flex align-items-center gap-2">
+      <span class="brand-mark text-white"><i class="bi bi-shop"></i></span>
+      <span class="fw-semibold text-white">NEGOCIOSAAS</span>
+    </div>
+    <div>
+      <h2>Consola de operación</h2>
+      <p class="mb-4">Ventas, inventario, personal y seguridad de todas las sucursales en un solo lugar.</p>
+      <ul class="list-unstyled small">
+        <li><i class="bi bi-shield-check me-2 text-success"></i>Acceso por roles y permisos</li>
+        <li><i class="bi bi-clock-history me-2 text-success"></i>Sesiones auditadas con expiración automática</li>
+        <li><i class="bi bi-database-check me-2 text-success"></i>Respaldos automáticos cada 8 horas</li>
+        <li><i class="bi bi-cloud-check me-2 text-success"></i>MongoDB Atlas + Render</li>
+      </ul>
+    </div>
+    <small class="text-secondary">v<%= version %> · Acceso restringido a personal autorizado</small>
+  </section>
+  <section class="login-form">
+    <div class="login-brand-m">
+      <span class="brand-mark text-white"><i class="bi bi-shop"></i></span>
+      <span><strong>NEGOCIOSAAS</strong><small>Consola de operación</small></span>
+    </div>
+    <div class="inner">
+      <h1 class="h4 fw-semibold mb-1">Iniciar sesión</h1>
+      <p class="text-muted small mb-4">Usa tu correo corporativo y contraseña.</p>
+      <% if (msg) { %><div class="alert alert-info py-2 small"><%= msg %></div><% } %>
+      <% if (error) { %><div class="alert alert-danger py-2 small" id="login-error"><i class="bi bi-exclamation-triangle me-1"></i><%= error %></div><% } %>
+      <form method="post" action="/login" autocomplete="on" id="form-login">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="mb-3">
+          <label class="form-label" for="correo">Correo electrónico</label>
+          <input class="form-control" type="email" id="correo" name="correo" value="<%= correo %>" required autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="password">Contraseña</label>
+          <input class="form-control" type="password" id="password" name="password" required autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary w-100" type="submit" id="btn-login">Entrar</button>
+      </form>
+      <p class="text-muted small mt-4 mb-0"><i class="bi bi-lock me-1"></i>La sesión expira tras 30 minutos de inactividad. Tras 5 intentos fallidos la cuenta se bloquea 10 minutos.</p>
+    </div>
+  </section>
+</div>
+<script>
+  // Evita el doble toque (el segundo envío llegaría con la sesión ya reemplazada) y descarta páginas restauradas del historial.
+  document.getElementById('form-login').addEventListener('submit', function (e) {
+    if (this.dataset.enviado) { e.preventDefault(); return; }
+    this.dataset.enviado = '1';
+    var b = document.getElementById('btn-login');
+    b.disabled = true; b.textContent = 'Entrando…';
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+</script>
+</body>
+</html>

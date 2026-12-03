@@ -1,0 +1,70 @@
+<%- include('partials/header', { titulo: 'Panel' }) %>
+<div class="page-head">
+  <div>
+    <div class="crumb">Operación</div>
+    <h1>Panel general</h1>
+    <div class="sub">Bienvenido, <%= usuario.nombre %> · rol <strong><%= usuario.rolNombre %></strong></div>
+  </div>
+  <% if (puede('ventas:crear')) { %><a class="btn btn-primary btn-sm" href="/ventas/nueva"><i class="bi bi-cart-plus me-1"></i>Registrar venta</a><% } %>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">
+    <div class="card"><div class="kpi">
+      <div class="label">Ventas acumuladas</div>
+      <div class="value"><%= f.dinero(totalVentas) %></div>
+      <div class="hint"><%= conteos.ventas %> tickets registrados</div>
+    </div></div>
+  </div>
+  <% const tarjetas = [['productos','Productos','/c/productos','catalogos:ver','en catálogo'],['clientes','Clientes','/c/clientes','catalogos:ver','registrados'],['empleados','Empleados','/empleados','rh:ver','en plantilla']]; %>
+  <% for (const [k, label, href, permiso, hint] of tarjetas) { if (!puede(permiso)) continue; %>
+  <div class="col-6 col-xl-3">
+    <a class="kpi-link" href="<%= href %>"><div class="card"><div class="kpi">
+      <div class="label"><%= label %></div>
+      <div class="value"><%= conteos[k] %></div>
+      <div class="hint"><%= hint %></div>
+    </div></div></a>
+  </div>
+  <% } %>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <div class="card h-100">
+      <div class="card-header"><span><i class="bi bi-exclamation-triangle text-warning me-1"></i>Inventario en nivel mínimo</span><span class="d-flex align-items-center gap-2"><span class="badge-soft <%= bajoStock.length ? 'bs-warn' : 'bs-ok' %>"><%= bajoStock.length %> productos</span><a class="small fw-normal" href="/inventario">Reabastecer →</a></span></div>
+      <% if (!bajoStock.length) { %><div class="card-body text-muted small">Todo el inventario está por encima del mínimo.</div><% } else { %>
+      <table class="table table-hover">
+        <thead><tr><th>Producto</th><th class="num">Stock actual</th><th class="num">Mínimo</th><th>Estado</th></tr></thead>
+        <tbody><% for (const p of bajoStock) { %>
+          <tr><td><%= p.nombre %></td><td class="num"><%= p.inventario.stock_actual %></td><td class="num"><%= p.inventario.stock_minimo %></td>
+            <td><span class="badge-soft <%= p.inventario.stock_actual <= 0 ? 'bs-err' : 'bs-warn' %>"><%= p.inventario.stock_actual <= 0 ? 'Agotado' : 'Reabastecer' %></span></td></tr>
+        <% } %></tbody>
+      </table>
+      <% } %>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card h-100">
+      <div class="card-header"><span><i class="bi bi-arrow-left-right me-1"></i>Migración PostgreSQL → MongoDB</span>
+        <% if (migracion) { %><span class="badge-soft <%= migracion.ok ? 'bs-ok' : 'bs-err' %>"><%= migracion.ok ? 'Verificada' : 'Con diferencias' %></span><% } %></div>
+      <div class="card-body">
+        <% if (migracion) { const filas = migracion.tablas.reduce((s, t) => s + t.filas_pg, 0); const docs = migracion.tablas.reduce((s, t) => s + t.docs_mongo, 0); %>
+          <dl class="dl-grid mb-3">
+            <dt>Ejecutada</dt><dd><%= f.fechaHora(migracion.fecha) %> <span class="text-muted">(<%= f.relativo(migracion.fecha) %>)</span></dd>
+            <dt>Tablas</dt><dd><%= migracion.tablas.filter((t) => t.ok).length %> / <%= migracion.tablas.length %> coinciden</dd>
+            <dt>Registros</dt><dd><%= filas %> filas → <%= docs %> documentos</dd>
+            <dt>Destino</dt><dd class="mono"><%= migracion.destino %></dd>
+          </dl>
+          <details class="small"><summary class="text-primary">Detalle por tabla</summary>
+            <div class="table-wrap mt-2" style="max-height:260px">
+            <table class="table">
+              <thead><tr><th>Tabla</th><th class="num">Filas</th><th>Destino</th><th class="num">Docs</th></tr></thead>
+              <tbody><% for (const t of migracion.tablas) { %><tr><td class="mono"><%= t.tabla %></td><td class="num"><%= t.filas_pg %></td><td class="mono"><%= t.destino %></td><td class="num"><%= t.docs_mongo %> <i class="bi <%= t.ok ? 'bi-check-circle text-success' : 'bi-x-circle text-danger' %>"></i></td></tr><% } %></tbody>
+            </table></div>
+          </details>
+        <% } else { %><p class="text-muted small mb-0">Aún no se ejecuta <code>npm run migrar</code>.</p><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

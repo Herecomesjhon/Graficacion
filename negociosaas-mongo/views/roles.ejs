@@ -1,0 +1,29 @@
+<%- include('partials/header', { titulo: 'Roles y permisos' }) %>
+<div class="page-head">
+  <div>
+    <div class="crumb">Administración</div>
+    <h1>Roles y permisos</h1>
+    <div class="sub">Control de acceso basado en roles. Cada ruta exige un permiso; los cambios aplican en la siguiente petición del usuario.</div>
+  </div>
+</div>
+<form method="post">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="card mb-3"><div class="table-wrap">
+  <table class="table table-hover perm-table">
+    <thead><tr><th>Permiso</th><% for (const r of roles) { %><th class="text-center"><%= r.nombre %><div class="mono text-lowercase fw-normal"><%= r._id %></div></th><% } %></tr></thead>
+    <tbody>
+    <% for (const [p, desc] of Object.entries(permisos)) { %>
+      <tr>
+        <td><span class="mono"><%= p %></span><div class="small text-muted"><%= desc %></div></td>
+        <% for (const r of roles) { %><td><input class="form-check-input" type="checkbox" name="<%= r._id %>__<%= p %>" <%= r.permisos.includes(p) ? 'checked' : '' %>></td><% } %>
+      </tr>
+    <% } %>
+    </tbody>
+  </table>
+  </div></div>
+  <div class="d-flex gap-2 align-items-center">
+    <input class="form-control form-control-sm" style="max-width:260px" name="nuevo_rol" placeholder="Nombre de un rol nuevo (opcional)">
+    <button class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Guardar permisos</button>
+  </div>
+</form>
+<%- include('partials/footer') %>
