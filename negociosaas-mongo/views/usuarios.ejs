@@ -31,7 +31,7 @@
       <td><div class="fw-semibold"><%= u.nombre %></div><div class="small text-muted"><%= u.correo %></div></td>
       <td><span class="badge-soft <%= u.origen === 'postgresql' ? 'bs-info' : 'bs-muted' %>"><%= u.origen === 'postgresql' ? 'Migrado' : 'Sistema' %></span></td>
       <td><span class="badge-soft <%= u.activo ? 'bs-ok' : 'bs-err' %>"><%= u.activo ? 'Activo' : 'Inactivo' %></span><div class="small text-muted"><%= u.activo ? 'puede iniciar sesión' : 'sin inicio de sesión' %></div></td>
-      <td class="small text-nowrap"><%= u.ultimo_acceso ? f.relativo(u.ultimo_acceso) : 'Nunca' %></td>
+      <td class="small text-nowrap" title="<%= u.ultimo_acceso ? f.fechaHoraLarga(u.ultimo_acceso) : '' %>"><%= u.ultimo_acceso ? f.relativo(u.ultimo_acceso) : 'Nunca' %></td>
       <td>
         <form method="post" action="/admin/usuarios/<%= u._id %>" class="d-flex gap-2 align-items-center">
           <input type="hidden" name="_csrf" value="<%= csrf %>">

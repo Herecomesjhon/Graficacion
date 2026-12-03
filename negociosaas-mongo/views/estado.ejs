@@ -35,6 +35,7 @@
         <dt>Node.js</dt><dd><%= s.entorno.node %></dd>
         <dt>Activo desde</dt><dd><%= f.fechaHora(s.entorno.inicio) %> (<%= f.duracion(s.uptimeSeg) %>)</dd>
         <dt>Sesiones activas</dt><dd><%= s.sesionesActivas %></dd>
+        <dt>Zona horaria</dt><dd><%= f.TZ %> · <%= f.ZONA %>. MongoDB guarda las fechas en UTC.</dd>
       </dl></div>
     </div>
   </div>

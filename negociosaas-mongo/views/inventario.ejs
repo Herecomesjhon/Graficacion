@@ -66,7 +66,7 @@
           <tr>
             <td><div class="fw-semibold"><%= m.producto %> <span class="text-success">+<%= m.cantidad %></span></div>
               <div class="small text-muted"><%= m.stock_anterior %> → <%= m.stock_resultante %> · <%= m.usuario %><%= m.nota ? ' · ' + m.nota : '' %></div></td>
-            <td class="small text-muted text-nowrap text-end"><%= f.relativo(m.fecha) %></td>
+            <td class="small text-muted text-nowrap text-end" title="<%= f.fechaHoraLarga(m.fecha) %>"><%= f.relativo(m.fecha) %><div><%= f.fechaHora(m.fecha) %></div></td>
           </tr>
         <% } %></tbody>
       </table>

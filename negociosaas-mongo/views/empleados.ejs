@@ -27,8 +27,8 @@
       <td class="text-nowrap">
         <span class="badge-soft estado-plantilla <%= e.fecha_baja ? 'bs-err' : 'bs-ok' %>"><%= e.fecha_baja ? 'Baja' : 'Activo' %></span>
         <div class="small text-muted">
-          <% if (e.fecha_baja) { %>desde <%= f.fecha(e.fecha_baja) %><%= e.motivo_baja ? ' · ' + e.motivo_baja : '' %>
-          <% } else if (e.fecha_reingreso) { %>reingreso <%= f.fecha(e.fecha_reingreso) %>
+          <% if (e.fecha_baja) { %>desde <span title="<%= f.fechaHoraLarga(e.fecha_baja) %>"><%= f.fechaHora(e.fecha_baja) %></span><%= e.motivo_baja ? ' · ' + e.motivo_baja : '' %>
+          <% } else if (e.fecha_reingreso) { %>reingreso <span title="<%= f.fechaHoraLarga(e.fecha_reingreso) %>"><%= f.fechaHora(e.fecha_reingreso) %></span>
           <% } else { %>alta <%= f.fecha(e.fecha_contratacion) %><% } %>
         </div>
       </td>

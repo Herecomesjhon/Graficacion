@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const { getDb, nextId } = require('../lib/db');
 const { requirePermiso } = require('../lib/auth');
 const { PERMISOS } = require('../lib/permisos');
-const { registrarFin, sincronizarExpiradas } = require('../lib/sesiones');
+const { sincronizarExpiradas, cerrarSesion, cerrarSesionesDeUsuario } = require('../lib/sesiones');
 
 const router = express.Router();
 const volver = (res, ruta, msg) => res.redirect(`${ruta}?msg=${encodeURIComponent(msg)}`);
@@ -53,14 +53,29 @@ router.post('/admin/usuarios/:id', requirePermiso('usuarios:gestionar'), async (
     return volver(res, '/admin/usuarios', 'No puedes quitarte el rol admin ni desactivarte');
   }
   if (!(await db.collection('roles').findOne({ _id: req.body.rol }))) return volver(res, '/admin/usuarios', 'Rol inválido');
+  const antes = await db.collection('usuarios').findOne({ _id });
+  if (!antes) return volver(res, '/admin/usuarios', 'Usuario inexistente');
   const set = { rol: req.body.rol, activo: req.body.activo === 'on' };
   if (req.body.password) {
     if (req.body.password.length < 8) return volver(res, '/admin/usuarios', 'La contraseña debe tener al menos 8 caracteres');
     set.passwordHash = await bcrypt.hash(req.body.password, 10);
   }
   await db.collection('usuarios').updateOne({ _id }, { $set: set });
-  if (!set.activo) await cerrarSesionesDeUsuario(_id, 'usuario desactivado');
-  volver(res, '/admin/usuarios', 'Usuario actualizado');
+
+  // Desactivar o restablecer la contraseña expulsa al usuario de inmediato (como "Forzar cierre").
+  // Un cambio de rol no cierra sesión: los permisos se recargan en cada petición.
+  let cerradas = 0;
+  if (!set.activo) cerradas = await cerrarSesionesDeUsuario(_id, 'usuario desactivado');
+  else if (set.passwordHash) {
+    // Si el admin cambia su propia contraseña conserva la sesión actual y cierra las demás.
+    cerradas = await cerrarSesionesDeUsuario(_id, 'contraseña restablecida', { excepto: _id === req.usuario._id ? req.session.sesionId : null });
+  }
+  const cambios = [];
+  if (antes.rol !== set.rol) cambios.push(`rol ${antes.rol} → ${set.rol}`);
+  if (antes.activo !== set.activo) cambios.push(set.activo ? 'acceso activado' : 'acceso desactivado');
+  if (set.passwordHash) cambios.push('contraseña restablecida');
+  if (cerradas) cambios.push(`${cerradas} sesión(es) cerrada(s)`);
+  return volver(res, '/admin/usuarios', `${antes.correo}: ${cambios.length ? cambios.join(' · ') : 'sin cambios'}`);
 });
 
 // ---- Roles y permisos ----
@@ -86,15 +101,6 @@ router.post('/admin/roles', requirePermiso('roles:gestionar'), async (req, res) 
 });
 
 // ---- Sesiones ----
-async function cerrarSesionesDeUsuario(idUsuario, motivo) {
-  const db = getDb();
-  const activas = await db.collection('sesiones').find({ id_usuario: idUsuario, activa: true }).toArray();
-  for (const s of activas) {
-    if (s.sid) await db.collection('sessions').deleteOne({ _id: s.sid });
-    await registrarFin(s._id, motivo);
-  }
-}
-
 router.get('/admin/sesiones', requirePermiso('sesiones:ver'), async (req, res) => {
   const db = getDb();
   await sincronizarExpiradas();
@@ -107,10 +113,7 @@ router.get('/admin/sesiones', requirePermiso('sesiones:ver'), async (req, res) =
 router.post('/admin/sesiones/:id/cerrar', requirePermiso('sesiones:cerrar'), async (req, res) => {
   const db = getDb();
   const s = await db.collection('sesiones').findOne({ _id: Number(req.params.id) });
-  if (s && s.activa) {
-    if (s.sid) await db.collection('sessions').deleteOne({ _id: s.sid });
-    await registrarFin(s._id, `cerrada por ${req.usuario.correo}`);
-  }
+  if (s && s.activa) await cerrarSesion(s, `cerrada por ${req.usuario.correo}`);
   volver(res, '/admin/sesiones', 'Sesión cerrada');
 });
 

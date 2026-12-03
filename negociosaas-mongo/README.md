@@ -103,6 +103,14 @@ Alternativa manual (sin Blueprint): **New → Web Service**, Root Directory `neg
 
 **Operación → Inventario** (`/inventario`) muestra el stock de cada producto (`productos.inventario.stock_actual`) frente a su mínimo. Con el permiso `inventario:ajustar` (admin y gerente) cada fila tiene **Agregar**: suma la cantidad con `$inc` (atómico, igual que el descuento de las ventas) y registra la entrada en `movimientos_inventario` (cantidad, stock anterior → resultante, nota, usuario). Todas las escrituras van a MongoDB (`MONGODB_URI`); PostgreSQL solo se lee una vez en `scripts/migrar.js`.
 
+## Fechas y zona horaria
+
+MongoDB guarda todas las fechas en UTC (`ISODate`), por eso Atlas las muestra en UTC. La aplicación las muestra en la hora del centro de México (`America/Mexico_City`, la de Michoacán; UTC−6 sin horario de verano). Las fechas de calendario que vienen de columnas `date` de PostgreSQL (contratación, asistencia, evaluaciones…) se guardan a medianoche UTC y se muestran tal cual, sin recorrerse un día. Los instantes (ventas, bajas/altas, sesiones, respaldos, entradas de inventario) se convierten a la hora de México. Ver `lib/formato.js`.
+
+## Cierre de sesión al desactivar o restablecer contraseña
+
+Desactivar un usuario o restablecer su contraseña cierra de inmediato todas sus sesiones, igual que **Forzar cierre**. En cada petición, `cargarUsuario` revisa que la cuenta siga activa y que la sesión siga abierta en la bitácora `sesiones`; si no, la destruye y manda al login con el motivo. Un cambio de rol no cierra la sesión porque los permisos se recargan en cada petición.
+
 ## Respaldos automáticos (cada 8 horas)
 
 - Cada respaldo (manual o automático) se sube a **GridFS** (`respaldos.files` / `respaldos.chunks`) dentro de Atlas, así que sobrevive a reinicios de Render (su disco es efímero). Se descarga desde **Respaldos → Historial**.

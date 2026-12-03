@@ -19,7 +19,7 @@
         <td class="id-col"><%= s._id %></td>
         <td><%= s.correo %><% if (s._id === actual) { %> <span class="badge-soft bs-info">Esta sesión</span><% } %></td>
         <td class="text-nowrap small"><%= f.fechaHora(s.fecha_inicio) %></td>
-        <td class="text-nowrap small"><%= f.relativo(s.ultima_actividad) %></td>
+        <td class="text-nowrap small" title="<%= f.fechaHoraLarga(s.ultima_actividad) %>"><%= f.relativo(s.ultima_actividad) %></td>
         <td class="mono"><%= s.ip %></td>
         <td class="small text-muted text-truncate" style="max-width:260px" title="<%= s.user_agent %>"><%= s.user_agent %></td>
         <td class="text-end"><% if (puede('sesiones:cerrar') && s._id !== actual) { %>
@@ -55,7 +55,7 @@
       <table class="table">
         <tbody>
         <% for (const i of intentos) { %>
-          <tr><td><i class="bi <%= i.exito ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger' %>"></i></td><td class="small"><%= i.correo %></td><td class="small text-muted text-nowrap text-end"><%= f.relativo(i.fecha) %></td></tr>
+          <tr><td><i class="bi <%= i.exito ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger' %>"></i></td><td class="small"><%= i.correo %></td><td class="small text-muted text-nowrap text-end" title="<%= f.fechaHoraLarga(i.fecha) %>"><%= f.relativo(i.fecha) %></td></tr>
         <% } %>
         </tbody>
       </table></div>

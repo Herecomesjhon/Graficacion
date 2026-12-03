@@ -51,7 +51,8 @@
   </nav>
   <div class="side-foot">
     v<%= version %><% if (s && s.entorno.commit) { %> · <%= s.entorno.commit %><% } %><br>
-    <%= s ? (s.entorno.render ? 'Render · ' + s.entorno.servicio : 'Servidor local') : '' %>
+    <%= s ? (s.entorno.render ? 'Render · ' + s.entorno.servicio : 'Servidor local') : '' %><br>
+    Horas en <%= f.ZONA %>
   </div>
 </aside>
 <div class="sidebar-backdrop d-lg-none" onclick="document.body.classList.remove('sidebar-open')"></div>

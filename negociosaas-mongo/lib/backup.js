@@ -1,6 +1,7 @@
 const { GridFSBucket, ObjectId } = require('mongodb');
 const { EJSON } = require('mongodb').BSON;
 const { getDb, DB_NAME } = require('./db');
+const { selloLocal } = require('./formato');
 
 const BUCKET = 'respaldos';
 // Datos de sesión vivos y los propios respaldos no se incluyen en el zip.
@@ -50,7 +51,7 @@ async function generarZip(usuario) {
 async function crearRespaldo({ tipo, usuario }) {
   const db = getDb();
   const { buffer, detalle, fecha } = await generarZip(usuario);
-  const sello = fecha.toISOString().replace(/[:.]/g, '-').slice(0, 23);
+  const sello = selloLocal(fecha);
   const archivo = `backup-${DB_NAME}-${tipo}-${sello}.zip`;
   const fileId = await new Promise((resolve, reject) => {
     const up = bucket().openUploadStream(archivo, { metadata: { tipo, usuario }, contentType: 'application/zip' });
